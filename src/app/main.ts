@@ -1,0 +1,35 @@
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { appConfig, RpcErrorFilter } from '../common';
+import { ReflectionService } from '@grpc/reflection';
+import {
+	authServiceDefinition,
+	authServicePackageNames,
+} from '@suppa/proto-definitions';
+
+const bootstrap = async (): Promise<void> => {
+	const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+		AppModule,
+		{
+			transport: Transport.GRPC,
+			options: {
+				package: authServicePackageNames,
+				packageDefinition: authServiceDefinition,
+				url: '0.0.0.0:' + appConfig.server.port,
+				onLoadPackageDefinition: (pkg, server) => {
+					new ReflectionService(pkg).addToServer(server);
+				},
+			},
+		},
+	);
+
+	app.enableShutdownHooks();
+	app.useGlobalPipes(new ValidationPipe());
+	app.useGlobalFilters(new RpcErrorFilter());
+
+	await app.listen();
+};
+
+void bootstrap();
