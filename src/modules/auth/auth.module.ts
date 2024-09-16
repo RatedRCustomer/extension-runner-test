@@ -1,9 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthController } from './controllers';
-import {
-	DatabaseModule,
-	entityBuilderConfig,
-} from '../../common';
+import { entityBuilderConfig } from '../../common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {
 	entityBuilderDefinition,
@@ -12,7 +9,6 @@ import {
 
 @Module({
 	imports: [
-		DatabaseModule,
 		ClientsModule.register([
 			{
 				name: 'ENTITY_BUILDER_PACKAGE',
