@@ -20,8 +20,6 @@ FROM node:20.14.0-alpine AS builder
 # ENV APP_ENV=production
 WORKDIR ./app
 
-RUN npm install -g pnpm
-
 COPY . .
 COPY --from=dependencies /app/node_modules ./node_modules
 
@@ -30,8 +28,6 @@ RUN pnpm build
 FROM node:20.14.0-alpine
 
 WORKDIR ./app
-
-RUN npm install -g pnpm
 
 COPY package.json pnpm-lock.yaml ./
 COPY --from=builder /app/dist ./dist

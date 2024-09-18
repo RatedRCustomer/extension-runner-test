@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../modules';
+import { QueryHookModule } from '../modules';
 
 @Module({
-	imports: [AuthModule],
+	imports: [QueryHookModule],
 })
 export class AppModule {}

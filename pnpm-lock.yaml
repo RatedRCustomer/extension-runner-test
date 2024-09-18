@@ -33,8 +33,8 @@ importers:
         specifier: ^10.0.2
         version: 10.0.2(@nestjs/common@10.3.10(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(@nestjs/core@10.3.10(@nestjs/common@10.3.10(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1))(@nestjs/microservices@10.3.10)(@nestjs/platform-express@10.3.10)(reflect-metadata@0.2.2)(rxjs@7.8.1))(reflect-metadata@0.2.2)(rxjs@7.8.1)(typeorm@0.3.20(pg@8.12.0)(redis@4.7.0)(ts-node@10.9.2(@types/node@20.14.14)(typescript@5.3.3)))
       '@suppa/proto-definitions':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: file:../proto-definitions
+        version: file:../proto-definitions
       class-transformer:
         specifier: ^0.5.1
         version: 0.5.1
@@ -469,8 +469,8 @@ packages:
   '@sqltools/formatter@1.2.5':
     resolution: {integrity: sha512-Uy0+khmZqUrUGm5dmMqVlnvufZRSK0FbYzVgp0UMstm+F5+W2/jnEEQyc9vo1ZR/E5ZI/B1WjjoTqBqwJL6Krw==}
 
-  '@suppa/proto-definitions@0.6.3':
-    resolution: {integrity: sha1-NVYr0oScvSN0oVpgBnAs0uAZ8Lc=, tarball: https://git.modern-expo.com/api/v4/projects/106/packages/npm/@suppa/proto-definitions/-/@suppa/proto-definitions-0.6.3.tgz}
+  '@suppa/proto-definitions@file:../proto-definitions':
+    resolution: {directory: ../proto-definitions, type: directory}
     engines: {node: '>=20', pnpm: '>=9'}
 
   '@tsconfig/node10@1.0.11':
@@ -2755,7 +2755,7 @@ snapshots:
 
   '@sqltools/formatter@1.2.5': {}
 
-  '@suppa/proto-definitions@0.6.3':
+  '@suppa/proto-definitions@file:../proto-definitions':
     dependencies:
       '@grpc/grpc-js': 1.11.1
       '@grpc/proto-loader': 0.7.13

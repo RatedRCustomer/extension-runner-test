@@ -6,8 +6,7 @@ stages:
   - deploy
 
 variables:
-  CONTAINER_NAME: code-runner
-  POSTGRES_CONTAINER_NAME: postgres-extensions
+  CONTAINER_NAME: extension-runner
   REDIS_CONTAINER_NAME: redis_db
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
   GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9
@@ -19,7 +18,7 @@ before_script:
 build:
   stage: build
   tags:
-    - code-runner-build
+    - extension-runner-build
   script:
     - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
   only:
@@ -34,9 +33,9 @@ deploy:
   only:
     - develop
   tags:
-    - code-runner-deploy
+    - extension-runner-deploy
   environment:
     name: development
-    url: http://172.20.200.40:8082
+    url: http://172.20.200.40:8090
   after_script:
     - docker system prune -f

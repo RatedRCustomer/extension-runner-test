@@ -1,14 +1,16 @@
 import { Module } from '@nestjs/common';
-import { AuthController } from './controllers';
+import { QueryHookController } from './controllers';
 import { entityBuilderConfig } from '../../common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {
 	entityBuilderDefinition,
 	entityBuilderPackageNames,
 } from '@suppa/proto-definitions';
+import { HookModule } from '../../common/modules/hook';
 
 @Module({
 	imports: [
+		HookModule,
 		ClientsModule.register([
 			{
 				name: 'ENTITY_BUILDER_PACKAGE',
@@ -21,6 +23,6 @@ import {
 			},
 		]),
 	],
-	controllers: [AuthController],
+	controllers: [QueryHookController],
 })
-export class AuthModule {}
+export class QueryHookModule {}

@@ -5,8 +5,8 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { appConfig, RpcErrorFilter } from '../common';
 import { ReflectionService } from '@grpc/reflection';
 import {
-	authServiceDefinition,
-	authServicePackageNames,
+	extensionRunnerDefinition,
+	extensionRunnerPackageNames,
 } from '@suppa/proto-definitions';
 
 const bootstrap = async (): Promise<void> => {
@@ -15,8 +15,8 @@ const bootstrap = async (): Promise<void> => {
 		{
 			transport: Transport.GRPC,
 			options: {
-				package: authServicePackageNames,
-				packageDefinition: authServiceDefinition,
+				package: extensionRunnerPackageNames,
+				packageDefinition: extensionRunnerDefinition,
 				url: '0.0.0.0:' + appConfig.server.port,
 				onLoadPackageDefinition: (pkg, server) => {
 					new ReflectionService(pkg).addToServer(server);
