@@ -6,11 +6,11 @@ import {
 	entityBuilderDefinition,
 	entityBuilderPackageNames,
 } from '@suppa/proto-definitions';
-import { HookModule } from '../../common/modules/hook';
+import { ExtensionRunnerModule } from '../../common';
 
 @Module({
 	imports: [
-		HookModule,
+		ExtensionRunnerModule,
 		ClientsModule.register([
 			{
 				name: 'ENTITY_BUILDER_PACKAGE',

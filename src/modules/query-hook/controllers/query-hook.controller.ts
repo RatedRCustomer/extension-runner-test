@@ -6,14 +6,15 @@ import {
 	IAfterQuery,
 	IBeforeQuery,
 } from '@suppa/proto-definitions';
-import { HookService } from '../../../common/modules/hook/services';
-import { THookName } from '../../../common/modules/hook/types';
+import { ExtensionRunnerService, THookName } from '../../../common';
 
 const SERVICE = 'HookService';
 
 @Controller()
 export class QueryHookController {
-	constructor(private readonly hookService: HookService) {}
+	constructor(
+		private readonly extensionRunnerService: ExtensionRunnerService,
+	) {}
 
 	@GrpcMethod(SERVICE, 'BeforeQuery')
 	async beforeQuery(
@@ -26,12 +27,14 @@ export class QueryHookController {
 			'tokenPayload',
 		]);
 
-		const query = await this.hookService.beforeQuery(
+		console.time('BeforeQuery');
+		const query = await this.extensionRunnerService.beforeQuery(
 			hook as THookName,
 			tableName,
 			JSON.parse(data.query),
 			JSON.parse(tokenPayload),
 		);
+		console.timeEnd('BeforeQuery');
 
 		return {
 			query: JSON.stringify(query),
@@ -49,12 +52,14 @@ export class QueryHookController {
 			'tokenPayload',
 		]);
 
-		const records = await this.hookService.afterQuery(
+		console.time('AfterQuery');
+		const records = await this.extensionRunnerService.afterQuery(
 			hook as THookName,
 			tableName,
 			JSON.parse(data.records),
 			JSON.parse(tokenPayload),
 		);
+		console.timeEnd('AfterQuery');
 
 		return {
 			records: JSON.stringify(records),

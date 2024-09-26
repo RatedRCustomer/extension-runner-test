@@ -2,12 +2,13 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { appConfig, RpcErrorFilter } from '../common';
+import { RpcErrorFilter } from './filters';
 import { ReflectionService } from '@grpc/reflection';
 import {
 	extensionRunnerDefinition,
 	extensionRunnerPackageNames,
 } from '@suppa/proto-definitions';
+import { appConfig } from '../common';
 
 const bootstrap = async (): Promise<void> => {
 	const app = await NestFactory.createMicroservice<MicroserviceOptions>(
