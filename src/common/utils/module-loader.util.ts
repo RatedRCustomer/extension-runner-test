@@ -20,7 +20,7 @@ const loadModuleClass = async (directory: string): Promise<any> => {
 		const modulePath = join(directory, 'index.js');
 		const module = await import(modulePath);
 		if (module.default) {
-			return module.default.default.map((obj: any) => new obj());
+			return module.default.default;
 		}
 	} catch (error) {
 		Logger.error(`Failed to load module from ${directory}:`, error);

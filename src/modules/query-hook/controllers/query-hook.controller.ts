@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common';
+import { Catch, Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import { Metadata } from '@grpc/grpc-js';
 import {
@@ -27,14 +27,12 @@ export class QueryHookController {
 			'tokenPayload',
 		]);
 
-		console.time('BeforeQuery');
 		const query = await this.extensionRunnerService.beforeQuery(
 			hook as THookName,
 			tableName,
 			JSON.parse(data.query),
 			JSON.parse(tokenPayload),
 		);
-		console.timeEnd('BeforeQuery');
 
 		return {
 			query: JSON.stringify(query),
@@ -52,14 +50,12 @@ export class QueryHookController {
 			'tokenPayload',
 		]);
 
-		console.time('AfterQuery');
 		const records = await this.extensionRunnerService.afterQuery(
 			hook as THookName,
 			tableName,
 			JSON.parse(data.records),
 			JSON.parse(tokenPayload),
 		);
-		console.timeEnd('AfterQuery');
 
 		return {
 			records: JSON.stringify(records),

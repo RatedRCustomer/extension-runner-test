@@ -14,7 +14,7 @@
 		"start:prod": "node dist/app/main"
 	},
 	"dependencies": {
-		"@grpc/grpc-js": "^1.11.1",
+		"@grpc/grpc-js": "^1.11.3",
 		"@grpc/proto-loader": "^0.7.13",
 		"@grpc/reflection": "^1.0.4",
 		"@nestjs/common": "^10.0.0",

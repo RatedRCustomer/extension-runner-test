@@ -1,11 +1,15 @@
-import { Extension, OnEntitySelect } from '@suppa/sdk';
+import { Extension, Manager, OnEntitySelect } from '@suppa/sdk';
 import { Logger } from '@nestjs/common';
 
-export class TaskExt extends Extension implements OnEntitySelect {
+export class TaskExt
+	extends Extension<{ id: number }>
+	implements OnEntitySelect
+{
 	name = 'Task Ext 1';
+	table = 'tasks';
 
-	constructor() {
-		super('tasks');
+	constructor(manager: Manager<{ id: number; s: number }>) {
+		super(manager);
 	}
 
 	async beforeSelect<TQuery = unknown>(

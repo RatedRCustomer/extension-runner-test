@@ -5,22 +5,45 @@ import { resolve } from 'node:path';
 import { loadModules } from '../../../utils';
 import {
 	Extension,
+	GrpcUtil,
+	Manager,
 	OnEntityInsert,
 	OnEntitySelect,
 	OnEntityUpdate,
 } from '@suppa/sdk';
+import {
+	createMetadata,
+	entityBuilderDefinition,
+} from '@suppa/proto-definitions';
+import { appConfig, entityBuilderConfig } from '../../../configs';
 
 @Injectable()
 export class ExtensionRunnerService implements OnModuleInit {
 	extInstances: (Extension &
 		(OnEntitySelect | OnEntityUpdate | OnEntityInsert))[] = [];
 
+	constructor() {}
+
 	async onModuleInit() {
 		const baseDir = resolve(__dirname, '../../../extensions');
-		this.extInstances = await loadModules(baseDir);
-		this.extInstances.sort(
-			(inst1, inst2) => inst2.priority - inst1.priority,
+
+		const grpc = new GrpcUtil(
+			entityBuilderConfig.url,
+			entityBuilderDefinition,
+			createMetadata({
+				tokenPayload: JSON.stringify({
+					appSecretKey: appConfig.secretKey,
+					tenant: {
+						schema: 'test2',
+					},
+				}),
+			}),
 		);
+		const manager = new Manager(grpc);
+
+		this.extInstances = (await loadModules(baseDir))
+			.map((m) => new m(manager))
+			.sort((inst1, inst2) => inst2.priority - inst1.priority);
 
 		console.log(`Extensions:`, this.extInstances);
 	}
