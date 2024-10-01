@@ -65,6 +65,12 @@ importers:
       rxjs:
         specifier: ^7.8.1
         version: 7.8.1
+      typeorm:
+        specifier: ^0.3.20
+        version: 0.3.20(pg@8.12.0)(redis@4.7.0)(ts-node@10.9.2(@types/node@20.14.14)(typescript@5.3.3))
+      typeorm-naming-strategies:
+        specifier: ^4.1.0
+        version: 4.1.0(typeorm@0.3.20(pg@8.12.0)(redis@4.7.0)(ts-node@10.9.2(@types/node@20.14.14)(typescript@5.3.3)))
     devDependencies:
       '@nestjs/cli':
         specifier: ^10.0.0
@@ -2197,6 +2203,11 @@ packages:
 
   typedarray@0.0.6:
     resolution: {integrity: sha512-/aCDEGatGvZ2BIk+HmLf4ifCJFwvKFNb9/JeZPMulfgFracn9QFcAf5GO8B/mweUjSoblS5In0cWhqpfs/5PQA==}
+
+  typeorm-naming-strategies@4.1.0:
+    resolution: {integrity: sha512-vPekJXzZOTZrdDvTl1YoM+w+sUIfQHG4kZTpbFYoTsufyv9NIBRe4Q+PdzhEAFA2std3D9LZHEb1EjE9zhRpiQ==}
+    peerDependencies:
+      typeorm: ^0.2.0 || ^0.3.0
 
   typeorm@0.3.20:
     resolution: {integrity: sha512-sJ0T08dV5eoZroaq9uPKBoNcGslHBR4E4y+EBHs//SiGbblGe7IeduP/IH4ddCcj0qp3PHwDwGnuvqEAnKlq/Q==}
@@ -4645,6 +4656,10 @@ snapshots:
 
   typedarray@0.0.6:
     optional: true
+
+  typeorm-naming-strategies@4.1.0(typeorm@0.3.20(pg@8.12.0)(redis@4.7.0)(ts-node@10.9.2(@types/node@20.14.14)(typescript@5.3.3))):
+    dependencies:
+      typeorm: 0.3.20(pg@8.12.0)(redis@4.7.0)(ts-node@10.9.2(@types/node@20.14.14)(typescript@5.3.3))
 
   typeorm@0.3.20(pg@8.12.0)(redis@4.7.0)(ts-node@10.9.2(@types/node@20.14.14)(typescript@5.3.3)):
     dependencies:

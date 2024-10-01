@@ -1,5 +1,4 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { IAccountInfo } from '../types/metadata.type';
 import { THookName } from '../types';
 import { resolve } from 'node:path';
 import { loadModules } from '../../../utils';
@@ -12,58 +11,72 @@ import {
 	OnEntityUpdate,
 } from '@suppa/sdk';
 import {
-	createMetadata,
 	entityBuilderDefinition,
+	QueryOptions,
 } from '@suppa/proto-definitions';
-import { appConfig, entityBuilderConfig } from '../../../configs';
+import { entityBuilderConfig } from '../../../configs';
+import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 
 @Injectable()
 export class ExtensionRunnerService implements OnModuleInit {
 	extInstances: (Extension &
 		(OnEntitySelect | OnEntityUpdate | OnEntityInsert))[] = [];
+	grpc: GrpcUtil;
 
 	constructor() {}
 
 	async onModuleInit() {
 		const baseDir = resolve(__dirname, '../../../extensions');
 
-		const grpc = new GrpcUtil(
+		const gRPC = loadPackageDefinition(entityBuilderDefinition)
+			.entity_data as any;
+		const client = new gRPC.EntityDataService(
 			entityBuilderConfig.url,
-			entityBuilderDefinition,
-			createMetadata({
-				tokenPayload: JSON.stringify({
-					appSecretKey: appConfig.secretKey,
-					tenant: {
-						schema: 'test2',
-					},
-				}),
-			}),
+			credentials.createInsecure(),
 		);
-		const manager = new Manager(grpc);
+
+		this.grpc = new GrpcUtil({
+			client,
+			metadata: {
+				schema: 'test2',
+			},
+		});
 
 		this.extInstances = (await loadModules(baseDir))
-			.map((m) => new m(manager))
+			.map((m) => new m())
 			.sort((inst1, inst2) => inst2.priority - inst1.priority);
 
-		console.log(`Extensions:`, this.extInstances);
+		console.log(
+			`Extensions:`,
+			this.extInstances.map((i) => i.table),
+		);
 	}
 
-	async beforeQuery<TQuery>(
+	async beforeQuery(
 		hook: THookName,
-		table: string,
-		query: TQuery,
-		account: IAccountInfo,
-	): Promise<TQuery> {
-		console.log('===== Before ======', hook);
+		query: any,
+		options: QueryOptions,
+	): Promise<any> {
+		const { table, tokenPayload, schema } = options;
 		const extInstances = this.extInstances.filter(
 			(extInstance) => extInstance.table === table,
 		);
+		if (!extInstances.length) return query;
+
+		const manager = new Manager(this.grpc, {
+			tokenPayload: JSON.stringify(tokenPayload),
+			schema,
+		});
 
 		switch (hook) {
 			case 'select': {
 				for (const extInstance of extInstances) {
 					if ('beforeSelect' in extInstance) {
-						query = await extInstance.beforeSelect(query, account);
+						query = await extInstance.beforeSelect(
+							query,
+							manager,
+							tokenPayload,
+						);
 					}
 				}
 				break;
@@ -71,7 +84,11 @@ export class ExtensionRunnerService implements OnModuleInit {
 			case 'update': {
 				for (const extInstance of extInstances) {
 					if ('beforeUpdate' in extInstance) {
-						query = await extInstance.beforeUpdate(query, account);
+						query = await extInstance.beforeUpdate(
+							query,
+							manager,
+							tokenPayload,
+						);
 					}
 				}
 				break;
@@ -79,11 +96,17 @@ export class ExtensionRunnerService implements OnModuleInit {
 			case 'insert': {
 				for (const extInstance of extInstances) {
 					if ('beforeInsert' in extInstance) {
-						query = await extInstance.beforeInsert(query, account);
+						query = await extInstance.beforeInsert(
+							query,
+							manager,
+							tokenPayload,
+						);
 					}
 				}
 				break;
 			}
+			default:
+				return query;
 		}
 
 		return query;
@@ -91,14 +114,19 @@ export class ExtensionRunnerService implements OnModuleInit {
 
 	async afterQuery(
 		hook: THookName,
-		table: string,
 		records: Record<string, any>[],
-		account: IAccountInfo,
+		options: QueryOptions,
 	): Promise<Record<string, any>[]> {
-		console.log('===== After ======', hook);
+		const { table, tokenPayload, schema } = options;
 		const extInstances = this.extInstances.filter(
 			(extInstance) => extInstance.table === table,
 		);
+		if (!extInstances.length) return records;
+
+		const manager = new Manager(this.grpc, {
+			tokenPayload: JSON.stringify(tokenPayload),
+			schema,
+		});
 
 		switch (hook) {
 			case 'select': {
@@ -106,7 +134,8 @@ export class ExtensionRunnerService implements OnModuleInit {
 					if ('afterSelect' in extInstance) {
 						records = await extInstance.afterSelect(
 							records,
-							account,
+							manager,
+							tokenPayload,
 						);
 					}
 				}
@@ -117,7 +146,8 @@ export class ExtensionRunnerService implements OnModuleInit {
 					if ('afterUpdate' in extInstance) {
 						records = await extInstance.afterUpdate(
 							records,
-							account,
+							manager,
+							tokenPayload,
 						);
 					}
 				}
@@ -128,12 +158,15 @@ export class ExtensionRunnerService implements OnModuleInit {
 					if ('afterInsert' in extInstance) {
 						records = await extInstance.afterInsert(
 							records,
-							account,
+							manager,
+							tokenPayload,
 						);
 					}
 				}
 				break;
 			}
+			default:
+				return records;
 		}
 
 		return records;

@@ -1,21 +1,17 @@
 import { Extension, Manager, OnEntitySelect, OperatorEnum } from '@suppa/sdk';
 import { Logger } from '@nestjs/common';
+import { TaskEntity } from './entities';
+import { ISelectReq, IAccountPayload } from '@suppa/proto-definitions';
 
-export class UserExt
-	extends Extension<{ id: number; title: string; [key: string]: any }>
-	implements OnEntitySelect
-{
+export class UserExt extends Extension implements OnEntitySelect {
 	name = 'User Ext 1';
 	table = 'users';
 
-	constructor(manager: Manager<{ id: number; title: string }>) {
-		super(manager);
-	}
-
-	async beforeSelect<TQuery = unknown>(
-		query: TQuery,
-		accountInfo: unknown,
-	): Promise<TQuery> {
+	async beforeSelect(
+		query: ISelectReq,
+		manager: Manager,
+		account: IAccountPayload,
+	): Promise<ISelectReq> {
 		Logger.debug(`${this.name}: "${this.table}"`, 'BeforeSelect');
 
 		return query;
@@ -23,14 +19,16 @@ export class UserExt
 
 	async afterSelect<TRecord = Record<string, any>>(
 		records: TRecord[],
-		accountInfo: any,
+		manager: Manager,
+		account: IAccountPayload,
 	): Promise<TRecord[]> {
 		Logger.debug(`${this.name}: "${this.table}"`, 'AfterSelect');
 
-		// const res = await this.manager.find('tasks', {
+		// const res = await manager.find<TaskEntity>('tasks', {
 		// 	select: { id: true, title: true, owner: { id: true } },
-		// 	limit: 100,
+		// 	limit: 5,
 		// });
+		//
 		// console.log(res);
 
 		return records;
