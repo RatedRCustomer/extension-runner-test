@@ -36,8 +36,8 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
       '@suppa/sdk':
-        specifier: ^1.0.1
-        version: 1.0.1
+        specifier: ^1.0.2
+        version: 1.0.2
       axios:
         specifier: ^1.7.7
         version: 1.7.7
@@ -468,8 +468,8 @@ packages:
     resolution: {integrity: sha1-oBTpvQERrI4Uru2ragoF4QvlTpc=, tarball: https://git.modern-expo.com/api/v4/projects/106/packages/npm/@suppa/proto-definitions/-/@suppa/proto-definitions-1.2.0.tgz}
     engines: {node: '>=20', pnpm: '>=9'}
 
-  '@suppa/sdk@1.0.1':
-    resolution: {integrity: sha1-b9NU6ew3WVvDsh0poC6rFdtpAmc=, tarball: https://git.modern-expo.com/api/v4/projects/114/packages/npm/@suppa/sdk/-/@suppa/sdk-1.0.1.tgz}
+  '@suppa/sdk@1.0.2':
+    resolution: {integrity: sha1-IndBrl4n9RJG3kNHF+AQcV4GtxQ=, tarball: https://git.modern-expo.com/api/v4/projects/114/packages/npm/@suppa/sdk/-/@suppa/sdk-1.0.2.tgz}
     engines: {node: '>=20', pnpm: '>=9'}
 
   '@tsconfig/node10@1.0.11':
@@ -2411,7 +2411,7 @@ snapshots:
       rxjs: 7.8.1
       typescript: 5.6.2
 
-  '@suppa/sdk@1.0.1':
+  '@suppa/sdk@1.0.2':
     dependencies:
       '@grpc/grpc-js': 1.11.3
       '@suppa/proto-definitions': 1.2.0
