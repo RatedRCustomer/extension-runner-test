@@ -61,7 +61,7 @@ export class ExtensionRunnerService implements OnModuleInit {
 		const extInstances = this.extInstances.filter(
 			(extInstance) => extInstance.table === table,
 		);
-		if (!extInstances.length) return query;
+		if (!extInstances.length || !tokenPayload) return query;
 
 		const manager = new Manager(this.grpc, {
 			tokenPayload: JSON.stringify(tokenPayload),
@@ -121,7 +121,7 @@ export class ExtensionRunnerService implements OnModuleInit {
 		const extInstances = this.extInstances.filter(
 			(extInstance) => extInstance.table === table,
 		);
-		if (!extInstances.length) return records;
+		if (!extInstances.length || !tokenPayload) return records;
 
 		const manager = new Manager(this.grpc, {
 			tokenPayload: JSON.stringify(tokenPayload),

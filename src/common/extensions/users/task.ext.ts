@@ -1,6 +1,6 @@
 import { Extension, Manager, OnEntitySelect } from '@suppa/sdk';
 import { Logger } from '@nestjs/common';
-import { ISelectReq } from '@suppa/proto-definitions';
+import { ISelectReq, IAccountPayload } from '@suppa/proto-definitions';
 
 export class TaskExt extends Extension implements OnEntitySelect {
 	name = 'Task Ext 1';
@@ -9,7 +9,7 @@ export class TaskExt extends Extension implements OnEntitySelect {
 	async beforeSelect(
 		query: ISelectReq,
 		manager: Manager,
-		account: unknown,
+		account: IAccountPayload,
 	): Promise<ISelectReq> {
 		Logger.debug(`${this.name}: "${this.table}"`, 'BeforeSelect');
 
@@ -19,7 +19,7 @@ export class TaskExt extends Extension implements OnEntitySelect {
 	async afterSelect<TRecord = Record<string, any>>(
 		records: TRecord[],
 		manager: Manager,
-		account: any,
+		account: IAccountPayload,
 	): Promise<TRecord[]> {
 		Logger.debug(`${this.name}: "${this.table}"`, 'AfterSelect');
 
