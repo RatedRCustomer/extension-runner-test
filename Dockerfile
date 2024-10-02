@@ -4,9 +4,10 @@ ENV APP_ENV=production
 ARG GITLAB_TOKEN
 
 RUN echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/106/packages/npm/" > ~/.npmrc && \
-    echo "//git.modern-expo.com/api/v4/projects/106/packages/npm/:_authToken=${GITLAB_TOKEN}" >> ~/.npmrc
+    echo "//git.modern-expo.com/api/v4/projects/106/packages/npm/:_authToken=${GITLAB_TOKEN}" >> ~/.npmrc && \
+    echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/114/packages/npm/" >> ~/.npmrc && \
+    echo "//git.modern-expo.com/api/v4/projects/114/packages/npm/:_authToken=${GITLAB_TOKEN}" >> ~/.npmrc
 
-# ENV APP_ENV=production
 WORKDIR ./app
 
 RUN npm install -g pnpm
@@ -17,8 +18,9 @@ RUN pnpm install
 
 FROM node:20.14.0-alpine AS builder
 
-# ENV APP_ENV=production
 WORKDIR ./app
+
+RUN npm install -g pnpm
 
 COPY . .
 COPY --from=dependencies /app/node_modules ./node_modules
@@ -26,6 +28,8 @@ COPY --from=dependencies /app/node_modules ./node_modules
 RUN pnpm build
 
 FROM node:20.14.0-alpine
+
+RUN npm install -g pnpm
 
 WORKDIR ./app
 
