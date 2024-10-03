@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ExtensionRunnerService } from './services';
+import { ExtensionRunnerService, HookService } from './services';
+import { DatabaseModule } from '../database';
 
 @Module({
-	providers: [ExtensionRunnerService],
-	exports: [ExtensionRunnerService],
+	imports: [DatabaseModule],
+	providers: [ExtensionRunnerService, HookService],
+	exports: [ExtensionRunnerService, HookService],
 })
 export class ExtensionRunnerModule {}

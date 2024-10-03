@@ -1,33 +1,19 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { THookName } from '../types';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { resolve } from 'node:path';
-import { loadModules } from '../../../utils';
-import {
-	Extension,
-	GrpcUtil,
-	Manager,
-	OnEntityInsert,
-	OnEntitySelect,
-	OnEntityUpdate,
-} from '@suppa/sdk';
-import {
-	entityBuilderDefinition,
-	QueryOptions,
-} from '@suppa/proto-definitions';
+import { Extension, GrpcUtil } from '@suppa/sdk';
+import { entityBuilderDefinition } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
+import { basename, join } from 'path';
+import { promises as fs } from 'fs';
+import { AppService } from '../../database';
 
 @Injectable()
 export class ExtensionRunnerService implements OnModuleInit {
-	extInstances: (Extension &
-		(OnEntitySelect | OnEntityUpdate | OnEntityInsert))[] = [];
-	grpc: GrpcUtil;
+	private _extensions: Extension[] = [];
+	grpcClient: GrpcUtil;
 
-	constructor() {}
-
-	async onModuleInit() {
-		const baseDir = resolve(__dirname, '../../../extensions');
-
+	constructor(private readonly appService: AppService) {
 		const gRPC = loadPackageDefinition(entityBuilderDefinition)
 			.entity_data as any;
 		const client = new gRPC.EntityDataService(
@@ -35,140 +21,78 @@ export class ExtensionRunnerService implements OnModuleInit {
 			credentials.createInsecure(),
 		);
 
-		this.grpc = new GrpcUtil({
-			client,
-			metadata: {
-				schema: 'test2',
-			},
-		});
+		this.grpcClient = new GrpcUtil({ client });
+	}
 
-		this.extInstances = (await loadModules(baseDir))
-			.map((m) => new m())
-			.sort((inst1, inst2) => inst2.priority - inst1.priority);
+	async onModuleInit() {
+		const baseDir = resolve(__dirname, '../../../extensions');
+
+		const modules = await this.loadModules(baseDir);
+		this._extensions = modules.sort(
+			(inst1, inst2) => inst2.priority - inst1.priority,
+		);
 
 		console.log(
 			`Extensions:`,
-			this.extInstances.map((i) => i.table),
+			this._extensions.map((i) => i.table),
 		);
 	}
 
-	async beforeQuery(
-		hook: THookName,
-		query: any,
-		options: QueryOptions,
-	): Promise<any> {
-		const { table, tokenPayload, schema } = options;
-		const extInstances = this.extInstances.filter(
-			(extInstance) => extInstance.table === table,
-		);
-		if (!extInstances.length || !tokenPayload) return query;
+	async loadModules(baseDir: string): Promise<Extension[]> {
+		const directories = await this.getDirectories(baseDir);
+		const extInstances = [];
 
-		const manager = new Manager(this.grpc, {
-			tokenPayload: JSON.stringify(tokenPayload),
-			schema,
-		});
+		const apps = await this.appService.getApps();
 
-		switch (hook) {
-			case 'select': {
-				for (const extInstance of extInstances) {
-					if ('beforeSelect' in extInstance) {
-						query = await extInstance.beforeSelect(
-							query,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
+		for (const directory of directories) {
+			const appInfo = apps.find(
+				(app) => app.name === basename(directory),
+			);
+			if (!appInfo) continue;
+
+			const instances = await this.importModuleClasses(directory);
+
+			if (instances.length) {
+				extInstances.push(
+					...instances.map(
+						(Instance) => new Instance(appInfo.tenantSchema),
+					),
+				);
 			}
-			case 'update': {
-				for (const extInstance of extInstances) {
-					if ('beforeUpdate' in extInstance) {
-						query = await extInstance.beforeUpdate(
-							query,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'insert': {
-				for (const extInstance of extInstances) {
-					if ('beforeInsert' in extInstance) {
-						query = await extInstance.beforeInsert(
-							query,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			default:
-				return query;
 		}
 
-		return query;
+		return extInstances;
 	}
 
-	async afterQuery(
-		hook: THookName,
-		records: Record<string, any>[],
-		options: QueryOptions,
-	): Promise<Record<string, any>[]> {
-		const { table, tokenPayload, schema } = options;
-		const extInstances = this.extInstances.filter(
-			(extInstance) => extInstance.table === table,
-		);
-		if (!extInstances.length || !tokenPayload) return records;
-
-		const manager = new Manager(this.grpc, {
-			tokenPayload: JSON.stringify(tokenPayload),
-			schema,
-		});
-
-		switch (hook) {
-			case 'select': {
-				for (const extInstance of extInstances) {
-					if ('afterSelect' in extInstance) {
-						records = await extInstance.afterSelect(
-							records,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'update': {
-				for (const extInstance of extInstances) {
-					if ('afterUpdate' in extInstance) {
-						records = await extInstance.afterUpdate(
-							records,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'insert': {
-				for (const extInstance of extInstances) {
-					if ('afterInsert' in extInstance) {
-						records = await extInstance.afterInsert(
-							records,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			default:
-				return records;
+	async getDirectories(source: string): Promise<string[]> {
+		try {
+			const entries = await fs.readdir(source, { withFileTypes: true });
+			return entries
+				.filter((entry) => entry.isDirectory()) // Фильтрация только директорий
+				.map((entry) => join(source, entry.name));
+		} catch (error) {
+			Logger.warn(`Failed to read directory: ${source}`);
+			Logger.error(error);
+			return [];
 		}
+	}
 
-		return records;
+	async importModuleClasses(
+		directory: string,
+	): Promise<(typeof Extension)[]> {
+		try {
+			const modulePath = join(directory, 'index.js');
+			const module = await import(modulePath);
+			if (module.default) {
+				return module.default.default;
+			}
+		} catch (error) {
+			Logger.error(`Failed to load module from ${directory}:`, error);
+		}
+		return [];
+	}
+
+	get extensions(): Extension[] {
+		return this._extensions;
 	}
 }

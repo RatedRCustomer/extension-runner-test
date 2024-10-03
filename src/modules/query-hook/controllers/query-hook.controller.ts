@@ -7,15 +7,13 @@ import {
 	IAfterQuery,
 	IBeforeQuery,
 } from '@suppa/proto-definitions';
-import { ExtensionRunnerService, THookName } from '../../../common';
+import { HookService, THookName } from '../../../common';
 
 const SERVICE = 'HookService';
 
 @Controller()
 export class QueryHookController {
-	constructor(
-		private readonly extensionRunnerService: ExtensionRunnerService,
-	) {}
+	constructor(private readonly hookService: HookService) {}
 
 	@GrpcMethod(SERVICE, 'BeforeQuery')
 	async beforeQuery(
@@ -25,7 +23,7 @@ export class QueryHookController {
 		const options = getQueryOptions(metadata);
 		const { hook } = getMetadataValues(metadata, ['hook']);
 
-		const query = await this.extensionRunnerService.beforeQuery(
+		const query = await this.hookService.beforeQuery(
 			hook as THookName,
 			JSON.parse(data.query),
 			options,
@@ -44,7 +42,7 @@ export class QueryHookController {
 		const options = getQueryOptions(metadata);
 		const { hook } = getMetadataValues(metadata, ['hook']);
 
-		const records = await this.extensionRunnerService.afterQuery(
+		const records = await this.hookService.afterQuery(
 			hook as THookName,
 			JSON.parse(data.records),
 			options,
