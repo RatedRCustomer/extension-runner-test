@@ -1,14 +1,14 @@
 import { UserEntity } from './user.entity';
 import { EnumEntity } from './enum.entity';
+import { ProjectEntity } from './project.entity';
+import { BaseEntity } from '@suppa/sdk';
 
-export interface TaskEntity {
-	id: number;
+export interface TaskEntity extends BaseEntity {
 	title: string;
 	description: string;
 	status: EnumEntity;
 	owner: UserEntity;
 	watchers: UserEntity[];
-	created_at: string;
-	updated_at: string;
-	deleted_at?: string;
+	project: ProjectEntity;
+	parent: TaskEntity;
 }
