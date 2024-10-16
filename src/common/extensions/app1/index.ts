@@ -1,3 +1,3 @@
-import { TaskExt } from './task.ext';
+import { TaskUpdateExt } from './task-update.ext';
 
-export default [TaskExt];
+export default [TaskUpdateExt];

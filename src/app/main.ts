@@ -10,6 +10,10 @@ import {
 } from '@suppa/proto-definitions';
 import { appConfig } from '../common';
 
+process.on('uncaughtException', (err: Error) => {
+	console.log(err);
+});
+
 const bootstrap = async (): Promise<void> => {
 	const app = await NestFactory.createMicroservice<MicroserviceOptions>(
 		AppModule,
