@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { THookName } from '../types';
 import { QueryOptions } from '@suppa/proto-definitions';
+import { BaseEntity } from '@suppa/sdk';
 import {
 	Manager,
 	OnEntityInsert,
@@ -79,7 +80,7 @@ export class HookService {
 
 	async afterQuery(
 		hook: THookName,
-		records: Record<string, any>[],
+		records: BaseEntity[],
 		options: QueryOptions,
 	): Promise<Record<string, any>[]> {
 		const { table, tokenPayload, schema } = options;
