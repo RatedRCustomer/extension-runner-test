@@ -21,8 +21,10 @@ export class TaskUpdateExt
 		manager: Manager,
 		account: IAccountPayload,
 	): Promise<UpdateParams> {
-		const { start_date, duration, end_date } = params.fields;
-		if (!start_date && !duration && !end_date) return params;
+		const { start_date, duration, end_date, match_work_time } =
+			params.fields;
+		if (!match_work_time || (!start_date && !duration && !end_date))
+			return params;
 
 		const dateCalc = DateCalculator.getInstance();
 		const calcResult =
