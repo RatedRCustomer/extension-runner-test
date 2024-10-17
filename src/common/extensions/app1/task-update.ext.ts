@@ -45,7 +45,8 @@ export class TaskUpdateExt
 		account: IAccountPayload,
 	): Promise<TaskEntity[]> {
 		const [firstTask] = records;
-		const projectId = firstTask?.project?.id;
+		const projectId = firstTask.project?.id;
+		const taskIds = records.map((rec) => rec.id);
 
 		if (projectId)
 			new Promise<void>(async (resolve) => {
@@ -58,8 +59,8 @@ export class TaskUpdateExt
 						filters: [
 							{
 								field: 'parent.id',
-								comparator: ComparatorEnum.Equal,
-								value: firstTask.id,
+								comparator: ComparatorEnum.In,
+								value: taskIds,
 							},
 						],
 					},
@@ -78,8 +79,8 @@ export class TaskUpdateExt
 						filters: [
 							{
 								field: 'parent.id',
-								comparator: ComparatorEnum.Equal,
-								value: firstTask.id,
+								comparator: ComparatorEnum.In,
+								value: taskIds,
 							},
 						],
 					},
