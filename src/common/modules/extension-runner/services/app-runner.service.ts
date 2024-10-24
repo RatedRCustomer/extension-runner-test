@@ -21,7 +21,7 @@ export class AppRunnerService implements OnModuleInit {
 		for await (const apps of appBatch) {
 			console.time('App batch');
 
-			await Promise.allSettled(
+			await Promise.all(
 				apps.map(async (app) => {
 					const vm = await this.runApp(app);
 

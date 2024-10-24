@@ -11,13 +11,12 @@ export class RepositoryService {
 		repoPath: string,
 		localDir: string,
 	): Promise<string> {
-		if (fs.existsSync(localDir)) {
-			const git = simpleGit(repoPath);
+		const git = simpleGit();
 
+		if (fs.existsSync(localDir)) {
 			await git.cwd(localDir);
 			await git.pull();
 		} else {
-			const git = simpleGit();
 			await git.clone(repoPath, localDir);
 		}
 
