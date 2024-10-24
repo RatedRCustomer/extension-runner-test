@@ -32,8 +32,6 @@
 		"google-protobuf": "^3.21.4",
 		"moment": "^2.30.1",
 		"moment-business-time": "^2.0.0",
-		"node-addon-api": "^8.2.1",
-		"node-gyp": "^10.2.0",
 		"pg": "^8.13.0",
 		"redis": "^4.6.15",
 		"reflect-metadata": "^0.2.0",
