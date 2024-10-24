@@ -8,6 +8,8 @@ RUN echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/106/packag
     echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/114/packages/npm/" >> ~/.npmrc && \
     echo "//git.modern-expo.com/api/v4/projects/114/packages/npm/:_authToken=${GITLAB_TOKEN}" >> ~/.npmrc
 
+RUN apt-get update && apt-get install -y git
+
 WORKDIR ./app
 
 RUN npm install -g pnpm
