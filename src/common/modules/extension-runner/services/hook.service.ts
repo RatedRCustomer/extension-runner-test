@@ -1,20 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { THookName } from '../types';
-import { QueryOptions } from '@suppa/proto-definitions';
-import { BaseEntity } from '@suppa/sdk';
 import {
-	Manager,
-	OnEntityInsert,
-	OnEntitySelect,
-	OnEntityUpdate,
-} from '@suppa/sdk';
-import { ExtensionRunnerService } from './extension-runner.service';
+	entityBuilderDefinition,
+	QueryOptions,
+} from '@suppa/proto-definitions';
+import { BaseEntity, GrpcUtil } from '@suppa/sdk';
+import { Manager } from '@suppa/sdk';
+import { AppRunnerService } from './app-runner.service';
+import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
+import { entityBuilderConfig } from '../../../configs';
 
 @Injectable()
 export class HookService {
-	constructor(
-		private readonly extensionRunnerService: ExtensionRunnerService,
-	) {}
+	private readonly grpcClient: GrpcUtil;
+
+	constructor(private readonly appRunnerService: AppRunnerService) {
+		const gRPC = loadPackageDefinition(entityBuilderDefinition)
+			.entity_data as any;
+		const client = new gRPC.EntityDataService(
+			entityBuilderConfig.url,
+			credentials.createInsecure(),
+		);
+
+		this.grpcClient = new GrpcUtil({ client });
+	}
 
 	async beforeQuery(
 		hook: THookName,
@@ -22,57 +31,25 @@ export class HookService {
 		options: QueryOptions,
 	): Promise<any> {
 		const { table, tokenPayload, schema } = options;
-		const extInstances = this.extensionRunnerService.extensions.filter(
-			(extInstance) =>
-				extInstance.table === table && extInstance.schema === schema,
-		) as unknown as (OnEntitySelect | OnEntityUpdate | OnEntityInsert)[];
 
-		if (!extInstances.length || !tokenPayload) return query;
-
-		const manager = new Manager(this.extensionRunnerService.grpcClient, {
+		const manager = new Manager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 		});
 
-		switch (hook) {
-			case 'select': {
-				for (const extInstance of extInstances) {
-					if ('beforeSelect' in extInstance) {
-						query = await extInstance.beforeSelect(
-							query,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'update': {
-				for (const extInstance of extInstances) {
-					if ('beforeUpdate' in extInstance) {
-						query = await extInstance.beforeUpdate(
-							query,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'insert': {
-				for (const extInstance of extInstances) {
-					if ('beforeInsert' in extInstance) {
-						query = await extInstance.beforeInsert(
-							query,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			default:
-				return query;
+		const methodName =
+			hook === 'select'
+				? 'beforeSelect'
+				: hook === 'insert'
+					? 'beforeInsert'
+					: 'beforeUpdate';
+
+		const apps = this.appRunnerService.getVMByTenantId(
+			tokenPayload?.accountId as number,
+		);
+
+		for (const app of apps) {
+			query = await app[methodName](table, query, manager, tokenPayload);
 		}
 
 		return query;
@@ -82,60 +59,32 @@ export class HookService {
 		hook: THookName,
 		records: BaseEntity[],
 		options: QueryOptions,
-	): Promise<Record<string, any>[]> {
+	): Promise<BaseEntity[]> {
 		const { table, tokenPayload, schema } = options;
-		const extInstances = this.extensionRunnerService.extensions.filter(
-			(extInstance) =>
-				extInstance.table === table && extInstance.schema === schema,
-		) as unknown as (OnEntitySelect | OnEntityUpdate | OnEntityInsert)[];
 
-		if (!extInstances.length || !tokenPayload) return records;
-
-		const manager = new Manager(this.extensionRunnerService.grpcClient, {
+		const manager = new Manager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 		});
 
-		switch (hook) {
-			case 'select': {
-				for (const extInstance of extInstances) {
-					if ('afterSelect' in extInstance) {
-						records = await extInstance.afterSelect(
-							records,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'update': {
-				for (const extInstance of extInstances) {
-					if ('afterUpdate' in extInstance) {
-						records = await extInstance.afterUpdate(
-							records,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			case 'insert': {
-				for (const extInstance of extInstances) {
-					if ('afterInsert' in extInstance) {
-						records = await extInstance.afterInsert(
-							records,
-							manager,
-							tokenPayload,
-						);
-					}
-				}
-				break;
-			}
-			default:
-				return records;
-		}
+		const methodName =
+			hook === 'select'
+				? 'afterSelect'
+				: hook === 'insert'
+					? 'afterInsert'
+					: 'afterUpdate';
+
+		const apps = this.appRunnerService.getVMByTenantId(
+			tokenPayload?.accountId as number,
+		);
+
+		for (const app of apps)
+			records = await app[methodName](
+				table,
+				records,
+				manager,
+				tokenPayload,
+			);
 
 		return records;
 	}

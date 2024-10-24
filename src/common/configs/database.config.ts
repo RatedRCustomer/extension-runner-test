@@ -20,5 +20,5 @@ export const databaseConfig: DataSourceOptions = {
 	},
 	namingStrategy: new SnakeNamingStrategy(),
 	migrations: ['dist/common/modules/database/migrations/*.migration.js'],
-	logging: true,
+	// logging: true,
 };

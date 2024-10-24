@@ -6,11 +6,11 @@ import {
 	entityBuilderDefinition,
 	entityBuilderPackageNames,
 } from '@suppa/proto-definitions';
-import { ExtensionRunnerModule } from '../../common';
+import { AppRunnerModule } from '../../common';
 
 @Module({
 	imports: [
-		ExtensionRunnerModule,
+		AppRunnerModule,
 		ClientsModule.register([
 			{
 				name: 'ENTITY_BUILDER_PACKAGE',
@@ -25,4 +25,4 @@ import { ExtensionRunnerModule } from '../../common';
 	],
 	controllers: [QueryHookController],
 })
-export class QueryHookModule {}
+export class RpcModule {}
