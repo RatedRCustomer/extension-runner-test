@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('apps')
 export class AppEntity {
@@ -8,6 +8,9 @@ export class AppEntity {
 	@Column({ unique: true })
 	name: string;
 
-	@Column({ unique: true })
-	tenantSchema: string;
+	@Column()
+	repositoryURL: string;
+
+	@Column()
+	tenantId: number;
 }
