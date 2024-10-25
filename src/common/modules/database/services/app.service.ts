@@ -1,7 +1,11 @@
 import { InjectRepository } from '@nestjs/typeorm';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+	BadRequestException,
+	Injectable,
+	NotFoundException,
+} from '@nestjs/common';
 import { AppEntity } from '../entities';
-import { Repository } from 'typeorm';
+import { DeepPartial, Repository } from 'typeorm';
 
 @Injectable()
 export class AppService {
@@ -40,5 +44,12 @@ export class AppService {
 		if (!entity) throw new NotFoundException(`App "${name}" not found`);
 
 		return entity;
+	}
+
+	async createApp(entity: DeepPartial<AppEntity>): Promise<AppEntity> {
+		if (await this.appRepository.existsBy({ name: entity.name }))
+			throw new BadRequestException(`App "${entity.name}" already exist`);
+
+		return this.appRepository.save(entity);
 	}
 }

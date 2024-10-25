@@ -7,8 +7,10 @@ import fs from 'fs';
 export class VirtualMachine {
 	private readonly sandbox: Sandbox;
 	private readonly context: Context;
+	readonly name: string;
 
-	constructor(localUrl: string, schema: string) {
+	constructor(name: string, localUrl: string, schema: string) {
+		this.name = name;
 		this.sandbox = {
 			console,
 			schema,
@@ -17,21 +19,16 @@ export class VirtualMachine {
 		};
 		this.context = createContext(this.sandbox);
 
-		try {
-			const script = new Script(`
+		const script = new Script(`
 			${fs.readFileSync(localUrl)}
 			
         	instances = src_default.map(Ext => new Ext('${schema}'));
     	`);
 
-			script.runInContext(this.context, {
-				timeout: 100,
-				displayErrors: true,
-			});
-		} catch (e) {
-			console.log(e);
-			throw e;
-		}
+		script.runInContext(this.context, {
+			timeout: 100,
+			displayErrors: false,
+		});
 	}
 
 	beforeSelect(
@@ -173,7 +170,7 @@ export class VirtualMachine {
 			) {
 				return require(moduleName);
 			}
-			throw new Error(`Module '${moduleName}' is not allowed`);
+			throw new TypeError(`Module '${moduleName}' is not allowed`);
 		};
 	}
 }

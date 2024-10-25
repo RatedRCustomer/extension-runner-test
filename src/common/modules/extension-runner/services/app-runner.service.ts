@@ -3,12 +3,13 @@ import { AppEntity, AppService } from '../../database';
 import { join, resolve } from 'path';
 import { RepositoryService } from '../../git';
 import { VirtualMachine } from '../../../utils';
+import { DeepPartial } from 'typeorm';
 
 const BASE_REPOS_URL = resolve(__dirname, '../../../../temp');
 
 @Injectable()
 export class AppRunnerService implements OnModuleInit {
-	private apps: Record<string, VirtualMachine[]> = {};
+	private appVMs: Record<string, VirtualMachine[] | undefined> = {};
 
 	constructor(
 		private readonly appService: AppService,
@@ -16,42 +17,64 @@ export class AppRunnerService implements OnModuleInit {
 	) {}
 
 	async onModuleInit() {
+		console.group('App starting:');
 		const appBatch = this.appService.getAppsGen(10);
 
 		for await (const apps of appBatch) {
-			console.time('App batch');
+			console.time(`Batch ${apps.length} apps`);
 
-			await Promise.all(
+			await Promise.allSettled(
 				apps.map(async (app) => {
-					const vm = await this.runApp(app);
-
-					this.apps[app.tenantId] ??= [];
-					this.apps[app.tenantId].push(vm);
+					try {
+						await this.runApp(app);
+					} catch (e) {
+						console.log(`App "${app.name}" error:`, e.message);
+						throw e;
+					}
 				}),
 			);
 
-			console.timeEnd('App batch');
-			console.log('===========');
+			console.timeEnd(`Batch ${apps.length} apps`);
 		}
+		console.groupEnd();
 	}
 
 	getVMByTenantId(tenantId: number): VirtualMachine[] {
-		return this.apps[tenantId] || [];
+		return this.appVMs[tenantId] || [];
 	}
 
-	async runByAppName(appName: string): Promise<VirtualMachine> {
+	async createNewApp(entity: DeepPartial<AppEntity>): Promise<void> {
+		const app = await this.appService.createApp(entity);
+		await this.runApp(app);
+	}
+
+	async removeByAppName(appName: string): Promise<AppEntity> {
+		const app = await this.appService.getAppByNameOrError(appName);
+
+		this.appVMs[app.tenantId] =
+			this.appVMs[app.tenantId]?.filter(
+				({ name }) => name !== app.name,
+			) || [];
+
+		return app;
+	}
+
+	async runByAppName(appName: string): Promise<void> {
 		const app = await this.appService.getAppByNameOrError(appName);
 
 		return this.runApp(app);
 	}
 
-	private async runApp(app: AppEntity): Promise<VirtualMachine> {
+	async runApp(app: AppEntity): Promise<void> {
 		const repoUrl = join(BASE_REPOS_URL, app.name);
 		const localUrl = await this.repositoryService.cloneOrUpdateRepo(
-			app.repositoryURL,
+			app.repositoryUrl,
 			repoUrl,
 		);
 
-		return new VirtualMachine(localUrl, 'query_builder');
+		const vm = new VirtualMachine(app.name, localUrl, 'query_builder');
+
+		this.appVMs[app.tenantId] ??= [];
+		this.appVMs[app.tenantId]?.push(vm);
 	}
 }

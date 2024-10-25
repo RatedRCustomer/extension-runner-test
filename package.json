@@ -22,7 +22,7 @@
 		"@nestjs/microservices": "^10.3.8",
 		"@nestjs/terminus": "^10.2.3",
 		"@nestjs/typeorm": "^10.0.2",
-		"@suppa/proto-definitions": "^1.6.1",
+		"@suppa/proto-definitions": "^1.7.3",
 		"@suppa/sdk": "1.4.0",
 		"axios": "^1.7.7",
 		"class-transformer": "^0.5.1",

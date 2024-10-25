@@ -20,18 +20,14 @@ FROM node:20.14.0-alpine AS builder
 
 WORKDIR ./app
 
-RUN npm install -g pnpm
-
 COPY . .
 COPY --from=dependencies /app/node_modules ./node_modules
 
-RUN pnpm build
+RUN npm run build
 
 FROM node:20.14.0-alpine
 
 RUN apk update && apk add git
-
-RUN npm install -g pnpm
 
 WORKDIR ./app
 
@@ -40,4 +36,4 @@ COPY --from=builder /app/dist ./dist
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=dependencies /app/pnpm-lock.yaml /app/package.json ./
 
-CMD ["/bin/sh", "-c", "pnpm start:prod"]
+CMD ["/bin/sh", "-c", "npm run start:prod"]

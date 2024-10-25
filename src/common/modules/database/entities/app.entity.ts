@@ -9,7 +9,7 @@ export class AppEntity {
 	name: string;
 
 	@Column()
-	repositoryURL: string;
+	repositoryUrl: string;
 
 	@Column()
 	tenantId: number;
