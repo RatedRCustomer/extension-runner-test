@@ -24,19 +24,29 @@ export class RepositoryController {
 		const { tokenPayload } = getMetadataValues(metadata, ['tokenPayload']);
 		const account: IAccountPayload = JSON.parse(tokenPayload);
 
-		await this.appRunnerService.createNewApp({
+		const app = await this.appRunnerService.createApp({
 			...data,
 			tenantId: account.tenant.id,
 		});
+
+		const vm = await this.appRunnerService.runApp(app);
+
+		this.appRunnerService.registerApp(app, vm);
 
 		return new Empty();
 	}
 
 	@GrpcMethod(SERVICE, 'ReloadApp')
 	async reloadApp(data: IReloadAppReq, metadata: Metadata): Promise<Empty> {
-		const app = await this.appRunnerService.removeByAppName(data.name);
+		await this.appRunnerService.reloadApp(data.name);
 
-		await this.appRunnerService.runApp(app);
+		return new Empty();
+	}
+
+	@GrpcMethod(SERVICE, 'RemoveApp')
+	async removeApp(data: IReloadAppReq, metadata: Metadata): Promise<Empty> {
+		await this.appRunnerService.removeAppByName(data.name);
+
 		return new Empty();
 	}
 }

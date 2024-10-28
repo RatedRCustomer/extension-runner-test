@@ -133,8 +133,6 @@ export class VirtualMachine {
 			instances,
 			schema,
 			params: { result, manager, account, table },
-			console,
-			require: this.safeRequire,
 		};
 
 		const script = new Script(`

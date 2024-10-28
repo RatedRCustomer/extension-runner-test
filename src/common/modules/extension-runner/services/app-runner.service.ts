@@ -26,7 +26,8 @@ export class AppRunnerService implements OnModuleInit {
 			await Promise.allSettled(
 				apps.map(async (app) => {
 					try {
-						await this.runApp(app);
+						const vm = await this.runApp(app);
+						this.registerApp(app, vm);
 					} catch (e) {
 						console.log(`App "${app.name}" error:`, e.message);
 						throw e;
@@ -43,38 +44,58 @@ export class AppRunnerService implements OnModuleInit {
 		return this.appVMs[tenantId] || [];
 	}
 
-	async createNewApp(entity: DeepPartial<AppEntity>): Promise<void> {
-		const app = await this.appService.createApp(entity);
-		await this.runApp(app);
+	async createApp(entity: DeepPartial<AppEntity>): Promise<AppEntity> {
+		return this.appService.createApp(entity);
 	}
 
-	async removeByAppName(appName: string): Promise<AppEntity> {
-		const app = await this.appService.getAppByNameOrError(appName);
-
-		this.appVMs[app.tenantId] =
-			this.appVMs[app.tenantId]?.filter(
-				({ name }) => name !== app.name,
-			) || [];
-
-		return app;
-	}
-
-	async runByAppName(appName: string): Promise<void> {
-		const app = await this.appService.getAppByNameOrError(appName);
-
-		return this.runApp(app);
-	}
-
-	async runApp(app: AppEntity): Promise<void> {
+	async runApp(app: AppEntity): Promise<VirtualMachine> {
 		const repoUrl = join(BASE_REPOS_URL, app.name);
 		const localUrl = await this.repositoryService.cloneOrUpdateRepo(
 			app.repositoryUrl,
 			repoUrl,
 		);
 
-		const vm = new VirtualMachine(app.name, localUrl, 'query_builder');
+		return new VirtualMachine(app.name, localUrl, 'query_builder');
+	}
 
-		this.appVMs[app.tenantId] ??= [];
-		this.appVMs[app.tenantId]?.push(vm);
+	async reloadApp(appName: string) {
+		console.time(`Reload "${appName}" app`);
+
+		const app = await this.appService.getAppByNameOrError(appName);
+		const vm = await this.runApp(app);
+
+		this.replaceApp(app, vm);
+
+		console.timeEnd(`Reload "${appName}" app`);
+	}
+
+	registerApp(app: AppEntity, vm: VirtualMachine): void {
+		const appVMs = (this.appVMs[app.tenantId] ??= []);
+		appVMs.push(vm);
+	}
+
+	replaceApp(app: AppEntity, vm: VirtualMachine): void {
+		const appVMs = (this.appVMs[app.tenantId] ??= []);
+		const index = appVMs.findIndex((appVM) => appVM.name === app.name);
+
+		if (index < 0) appVMs.push(vm);
+		else appVMs[index] = vm;
+	}
+
+	async removeAppByName(appName: string): Promise<AppEntity> {
+		const app = await this.appService.getAppByNameOrError(appName);
+		this.removeApp(app);
+
+		await this.appService.removeAppByName(app.name);
+
+		return app;
+	}
+
+	private removeApp(app: AppEntity): void {
+		const appVMs = this.appVMs[app.tenantId];
+		const index =
+			appVMs?.findIndex((appVM) => appVM.name === app.name) || -1;
+
+		if (index >= 0) appVMs?.splice(index, 1);
 	}
 }

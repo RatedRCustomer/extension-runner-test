@@ -5,7 +5,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { AppEntity } from '../entities';
-import { DeepPartial, Repository } from 'typeorm';
+import { DeepPartial, Repository, UpdateResult } from 'typeorm';
 
 @Injectable()
 export class AppService {
@@ -51,5 +51,9 @@ export class AppService {
 			throw new BadRequestException(`App "${entity.name}" already exist`);
 
 		return this.appRepository.save(entity);
+	}
+
+	async removeAppByName(name: string): Promise<UpdateResult> {
+		return this.appRepository.softDelete({ name });
 	}
 }
