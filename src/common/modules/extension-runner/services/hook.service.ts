@@ -30,11 +30,12 @@ export class HookService {
 		query: any,
 		options: QueryOptions,
 	): Promise<any> {
-		const { table, tokenPayload, schema } = options;
+		const { table, tokenPayload, schema, traceId } = options;
 
 		const manager = new Manager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
+			traceId,
 		});
 
 		const methodName =
@@ -60,11 +61,12 @@ export class HookService {
 		records: BaseEntity[],
 		options: QueryOptions,
 	): Promise<BaseEntity[]> {
-		const { table, tokenPayload, schema } = options;
+		const { table, tokenPayload, schema, traceId } = options;
 
 		const manager = new Manager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
+			traceId,
 		});
 
 		const methodName =
