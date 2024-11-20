@@ -4,5 +4,6 @@ dotenv.config();
 
 export * from './entity-builder.config';
 export * from './database.config';
+export * from './winston.config';
 export * from './redis.config';
 export * from './app.config';
