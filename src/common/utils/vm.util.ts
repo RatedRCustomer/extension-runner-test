@@ -1,6 +1,14 @@
 import 'tsconfig-paths/register';
 import { Context, createContext, Script } from 'vm';
-import { BaseEntity, Extension, Manager } from '@suppa/sdk';
+import {
+	BaseEntity,
+	EXTENSION_METADATA_KEY,
+	HOOK_METADATA_KEY,
+	HookTypeEnum,
+	JOB_HOOK_METADATA_KEY,
+	JOB_METADATA_KEY,
+	Manager,
+} from '@suppa/sdk';
 import { IAccountPayload } from '@suppa/proto-definitions';
 import fs from 'fs';
 
@@ -9,24 +17,57 @@ export class VirtualMachine {
 	private readonly context: Context;
 	readonly name: string;
 
-	constructor(name: string, localUrl: string, schema: string) {
+	constructor(name: string, localUrl: string) {
 		this.name = name;
 		this.sandbox = {
-			console,
-			schema,
-			require: this.safeRequire(),
+			jobs: [],
+			extensions: [],
 			module: {},
+			require: this.safeRequire(),
+			Reflect,
 		};
 		this.context = createContext(this.sandbox);
 
 		const script = new Script(`
 			${fs.readFileSync(localUrl)}
 			
-        	instances = src_default.map(Ext => new Ext('${schema}'));
+			const classDefinitions = typeof src_default === 'object' ? Object.values(src_default) 
+				: typeof src_exports === 'object' ? Object.values(src_exports)
+				: typeof module.exports === 'object' ? Object.values(module.exports)
+				: []
+			
+			classDefinitions.forEach((Class) => {
+				const jobMetadata = Reflect.getMetadata('${JOB_METADATA_KEY}', Class);
+				const extensionMetadata = Reflect.getMetadata('${EXTENSION_METADATA_KEY}', Class);
+								
+				if (jobMetadata) {
+					const hooks = Reflect.getMetadata('${JOB_HOOK_METADATA_KEY}', Class);
+					
+	   				jobs.push({
+	   					instance: new Class(),
+	   					metadata: jobMetadata,
+	   					hooks
+	   				});
+   				}
+				
+				if (extensionMetadata) {
+					const hooks = Reflect.getMetadata('${HOOK_METADATA_KEY}', Class);
+					
+					extensions.push({
+						instance: new Class(),
+						metadata: extensionMetadata,
+						hooks
+					});
+				}
+			});
+
+			extensions.sort(
+				(a, b) => (b.metadata.priority || 0) - (a.metadata.priority || 0),
+			);
     	`);
 
 		script.runInContext(this.context, {
-			timeout: 100,
+			timeout: 300,
 			displayErrors: false,
 		});
 	}
@@ -37,8 +78,8 @@ export class VirtualMachine {
 		manager: Manager,
 		account: IAccountPayload,
 	) {
-		return this.callMethodInVm(
-			'beforeSelect',
+		return this.callHookInVm(
+			HookTypeEnum.BeforeSelect,
 			table,
 			query,
 			manager,
@@ -52,8 +93,8 @@ export class VirtualMachine {
 		manager: Manager,
 		account: IAccountPayload,
 	) {
-		return this.callMethodInVm(
-			'beforeInsert',
+		return this.callHookInVm(
+			HookTypeEnum.BeforeInsert,
 			table,
 			query,
 			manager,
@@ -67,8 +108,8 @@ export class VirtualMachine {
 		manager: Manager,
 		account: IAccountPayload,
 	) {
-		return this.callMethodInVm(
-			'beforeUpdate',
+		return this.callHookInVm(
+			HookTypeEnum.BeforeUpdate,
 			table,
 			query,
 			manager,
@@ -82,8 +123,8 @@ export class VirtualMachine {
 		manager: Manager,
 		account: IAccountPayload,
 	) {
-		return this.callMethodInVm(
-			'afterSelect',
+		return this.callHookInVm(
+			HookTypeEnum.AfterSelect,
 			table,
 			records,
 			manager,
@@ -97,8 +138,8 @@ export class VirtualMachine {
 		manager: Manager,
 		account: IAccountPayload,
 	) {
-		return this.callMethodInVm(
-			'afterInsert',
+		return this.callHookInVm(
+			HookTypeEnum.AfterInsert,
 			table,
 			records,
 			manager,
@@ -112,8 +153,8 @@ export class VirtualMachine {
 		manager: Manager,
 		account: IAccountPayload,
 	) {
-		return this.callMethodInVm(
-			'afterUpdate',
+		return this.callHookInVm(
+			HookTypeEnum.AfterUpdate,
 			table,
 			records,
 			manager,
@@ -121,28 +162,31 @@ export class VirtualMachine {
 		);
 	}
 
-	private async callMethodInVm<T>(
-		methodName: string,
+	private async callHookInVm<T>(
+		hook: HookTypeEnum,
 		table: string,
 		result: T,
 		manager: any,
 		account: any,
 	): Promise<T> {
-		const { instances, schema } = this.sandbox;
+		const { extensions } = this.sandbox;
 		const methodSandbox = {
-			instances,
-			schema,
+			extensions,
+			console,
 			params: { result, manager, account, table },
 		};
 
 		const script = new Script(`
         	async function method() {
         		let data = params.result;
-        		const mappedInst = instances.filter(i => i.table === params.table);
+        		const mappedExt = extensions.filter(({ metadata }) => metadata.table === params.table);
         		
-        		for (const instance of mappedInst) {
-        			if (typeof instance.${methodName} === 'function') 
-        				data = await instance.${methodName}(data, params.manager, params.account);
+        		for (const { instance, hooks } of mappedExt) {
+        			const hookNames = hooks['${hook}'] || [];
+        			
+        			for (const methodName of hookNames) {
+        				data = await instance[methodName](data, params.manager, params.account);
+        			}
         		}
         		
         		return data;
@@ -174,9 +218,8 @@ export class VirtualMachine {
 }
 
 interface Sandbox {
-	instances?: Extension[];
-	console: Console;
+	extensions: any[];
+	jobs: any[];
 	result?: any;
-	schema: string;
 	[key: string]: any;
 }

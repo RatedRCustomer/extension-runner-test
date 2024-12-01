@@ -80,13 +80,15 @@ export class HookService {
 			tokenPayload?.accountId as number,
 		);
 
-		for (const app of apps)
+		for (const app of apps) {
+			// @ts-ignore
 			records = await app[methodName](
 				table,
 				records,
 				manager,
 				tokenPayload,
 			);
+		}
 
 		return records;
 	}

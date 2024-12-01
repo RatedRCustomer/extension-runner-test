@@ -55,7 +55,7 @@ export class AppRunnerService implements OnModuleInit {
 			repoUrl,
 		);
 
-		return new VirtualMachine(app.name, localUrl, 'query_builder');
+		return new VirtualMachine(app.name, localUrl);
 	}
 
 	async reloadApp(appName: string) {
