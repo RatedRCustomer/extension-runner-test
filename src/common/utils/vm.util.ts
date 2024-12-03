@@ -25,6 +25,7 @@ export class VirtualMachine {
 			module: {},
 			require: this.safeRequire(),
 			Reflect,
+			console,
 		};
 		this.context = createContext(this.sandbox);
 
@@ -160,6 +161,29 @@ export class VirtualMachine {
 			manager,
 			account,
 		);
+	}
+
+	runJobHooks(jobName: string, manager: any): Promise<void> {
+		const { jobs } = this.sandbox;
+		const methodSandbox = {
+			job: jobs.find(({ metadata }) => metadata.name === jobName),
+			console,
+			params: { manager },
+		};
+
+		const script = new Script(`
+        	function method() {
+        		job.hooks.forEach(hook => {
+        			job.instance[hook](params.manager)
+        		})
+        	}
+        	
+        	method();
+    	`);
+
+		const methodContext = createContext(methodSandbox);
+
+		return script.runInContext(methodContext, { displayErrors: true });
 	}
 
 	private async callHookInVm<T>(

@@ -1,7 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import {
-	getMetadataValues, getQueryOptions, IAccountPayload,
 	IRegisterJobReq,
 	IRegisterJobRes,
 	IRemoveJobReq,
@@ -11,7 +10,6 @@ import {
 import { firstValueFrom, of } from 'rxjs';
 import { Empty } from 'google-protobuf/google/protobuf/empty_pb';
 import { JobRunnerService } from '../../../common/modules/extension-runner/services/job-runner.service';
-import { Metadata } from '@grpc/grpc-js';
 
 const SERVICE = 'JobService';
 
@@ -20,13 +18,8 @@ export class JobController {
 	constructor(private readonly jobRunnerService: JobRunnerService) {}
 
 	@GrpcMethod(SERVICE, 'RegisterJob')
-	async registerJob(
-		data: IRegisterJobReq,
-		metadata: Metadata,
-	): Promise<IRegisterJobRes> {
-		const options = getQueryOptions(metadata);
-		console.log("REGISTER JOB------")
-		return this.jobRunnerService.createJob(data, options);
+	async registerJob(data: IRegisterJobReq): Promise<IRegisterJobRes> {
+		return this.jobRunnerService.createJob(data);
 	}
 
 	@GrpcMethod(SERVICE, 'UpdateJob')

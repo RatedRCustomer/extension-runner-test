@@ -4,6 +4,7 @@ import {
 	DeleteDateColumn,
 	Entity,
 	Index,
+	JoinColumn,
 	ManyToOne,
 	PrimaryGeneratedColumn,
 	UpdateDateColumn,
@@ -22,7 +23,11 @@ export class JobEntity {
 	@Column()
 	interval: string;
 
-	@ManyToOne(() => AppEntity, (app) => app.id)
+	@ManyToOne(() => AppEntity, (app) => app)
+	@JoinColumn({ name: 'app_id' })
+	app: AppEntity;
+
+	@Column()
 	appId: number;
 
 	@Column()

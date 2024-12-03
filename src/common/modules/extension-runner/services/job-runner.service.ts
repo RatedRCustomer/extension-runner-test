@@ -1,32 +1,62 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { DeepPartial } from 'typeorm';
 import { JobEntity, JobService } from '../../database';
 import { AppRunnerService } from './app-runner.service';
-import { QueryOptions } from '@suppa/proto-definitions';
+import { GrpcUtil, Manager } from '@suppa/sdk';
+import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
+import { entityBuilderDefinition } from '@suppa/proto-definitions';
+import { entityBuilderConfig } from '../../../configs';
+
+// @ts-ignore
+const schedule = require('node-schedule');
+const client = require('redis').createClient(),
+	lock = require('redis-lock')(client);
 
 @Injectable()
-export class JobRunnerService {
+export class JobRunnerService implements OnApplicationBootstrap {
+	private readonly grpcClient: GrpcUtil;
+
 	constructor(
 		private readonly jobService: JobService,
 		private readonly appRunnerService: AppRunnerService,
-	) {}
+	) {
+		const gRPC = loadPackageDefinition(entityBuilderDefinition)
+			.entity_data as any;
+		const client = new gRPC.EntityDataService(
+			entityBuilderConfig.url,
+			credentials.createInsecure(),
+		);
 
-	async createJob(
-		entity: DeepPartial<JobEntity>,
-		options: QueryOptions,
-	): Promise<JobEntity> {
-		const tenantId = options.tokenPayload.accountId;
+		this.grpcClient = new GrpcUtil({ client });
+	}
 
-		const job = await this.jobService.createJob(entity);
+	async onApplicationBootstrap(): Promise<void> {
+		await client.connect();
 
-		console.log(job)
+		this.jobService.getAllActiveJobs().then((jobs) => {
+			jobs.forEach((job) => {
+				this.runJob(job);
+			});
+		});
+	}
 
-		const apps = this.appRunnerService.getVMByTenantId(tenantId);
+	async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
+		const createdJob = await this.jobService.createJob(entity);
+		this.runJob(createdJob);
+		return createdJob;
+	}
 
-		for (const app of apps) {
-			console.log(app);
-		}
+	private async runJob(job: JobEntity) {
+		const manager = new Manager(this.grpcClient, {
+			schema: '',
+		});
 
-		return job;
+		const app = this.appRunnerService
+			.getVMByTenantId(job.app.tenantId)
+			.find(({ name }) => name === job.app.name);
+
+		schedule.scheduleJob(job.name, job.interval, () => {
+			app?.runJobHooks(job.name, {});
+		});
 	}
 }
