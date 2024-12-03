@@ -9,7 +9,7 @@ import {
 } from '@suppa/proto-definitions';
 import { firstValueFrom, of } from 'rxjs';
 import { Empty } from 'google-protobuf/google/protobuf/empty_pb';
-import { JobRunnerService } from '../../../common/modules/extension-runner/services/job-runner.service';
+import { JobRunnerService } from '../../../common';
 
 const SERVICE = 'JobService';
 
