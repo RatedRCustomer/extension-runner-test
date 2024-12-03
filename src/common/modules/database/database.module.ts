@@ -4,7 +4,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { databaseConfig } from '../../configs';
 import { entities } from './entities';
 import { DataSource } from 'typeorm';
-import { AppService } from './services';
+import { AppService, JobService } from './services';
 
 @Module({
 	imports: [
@@ -15,8 +15,8 @@ import { AppService } from './services';
 		}),
 		TypeOrmModule.forFeature(entities),
 	],
-	providers: [AppService],
-	exports: [AppService],
+	providers: [AppService, JobService],
+	exports: [AppService, JobService],
 })
 export class DatabaseModule implements OnModuleDestroy {
 	constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
