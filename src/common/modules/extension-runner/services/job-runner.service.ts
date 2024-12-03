@@ -46,6 +46,15 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		return createdJob;
 	}
 
+	async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
+		const result = await this.jobService.updateJob(entity);
+
+		console.log(result)
+		// TODO LOGIC TO UPDATE SCHEDULER
+
+		return result;
+	}
+
 	private async runJob(job: JobEntity) {
 		const manager = new Manager(this.grpcClient, {
 			schema: '',

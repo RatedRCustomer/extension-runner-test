@@ -25,7 +25,7 @@ export class JobController {
 	@GrpcMethod(SERVICE, 'UpdateJob')
 	async updateJob(data: IUpdateJobReq): Promise<IUpdateJobRes> {
 		console.log('UPDATE:', data);
-		return await firstValueFrom(of({ id: 10 }));
+		return this.jobRunnerService.updateJob(data);
 	}
 
 	@GrpcMethod(SERVICE, 'RemoveJob')

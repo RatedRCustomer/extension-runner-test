@@ -28,6 +28,14 @@ export class JobService {
 		});
 	}
 
+	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
+		const currentJob = await this.getJob(job.name!);
+		return this.appRepository.save({
+			id: currentJob?.id,
+			...job,
+		});
+	}
+
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
 		if (await this.appRepository.existsBy({ name: entity.name }))
 			throw new BadRequestException(`Job "${entity.name}" already exist`);
