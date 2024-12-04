@@ -15,6 +15,7 @@ export class JobService {
 			relations: ['app'],
 			where: {
 				enabled: true,
+				deletedAt: undefined,
 			},
 		});
 	}
