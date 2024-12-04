@@ -40,6 +40,10 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		});
 	}
 
+	public async getJobs(): Promise<JobEntity[]> {
+		return this.jobService.getNotDeletedJobs();
+	}
+
 	public async forceExecuteJob(jobName: string): Promise<void> {
 		const job = await this.jobService.getJobByName(jobName);
 		if (job) this.runJob(job);
