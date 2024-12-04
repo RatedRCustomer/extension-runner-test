@@ -44,6 +44,15 @@ export class AppRunnerService implements OnModuleInit {
 		return this.appVMs[tenantId] || [];
 	}
 
+	getVMByTenantIdAndAppName(
+		tenantId: number,
+		appName: string,
+	): VirtualMachine | undefined {
+		return this.getVMByTenantId(tenantId).find(
+			({ name }) => name === appName,
+		);
+	}
+
 	async createApp(entity: DeepPartial<AppEntity>): Promise<AppEntity> {
 		return this.appService.createApp(entity);
 	}

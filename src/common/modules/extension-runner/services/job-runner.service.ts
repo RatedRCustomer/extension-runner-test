@@ -35,14 +35,19 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 		this.jobService.getAllActiveJobs().then((jobs) => {
 			jobs.forEach((job) => {
-				this.runJob(job);
+				this.scheduleJob(job);
 			});
 		});
 	}
 
+	public async forceExecuteJob(jobName: string): Promise<void> {
+		const job = await this.jobService.getJobByName(jobName);
+		if (job) this.runJob(job);
+	}
+
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
 		const createdJob = await this.jobService.createJob(entity);
-		this.runJob(createdJob);
+		this.scheduleJob(createdJob);
 		return createdJob;
 	}
 
@@ -55,7 +60,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			if (this.isJobScheduled(result.name)) {
 				this.rescheduleJob(result);
 			} else {
-				this.runJob(result);
+				this.scheduleJob(result);
 			}
 		} else {
 			this.cancelJob(result.name);
@@ -81,9 +86,24 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			schema: app.schema,
 		});
 
-		const vm = this.appRunnerService
-			.getVMByTenantId(app.tenantId)
-			.find(({ name }) => name === app.name);
+		const vm = this.appRunnerService.getVMByTenantIdAndAppName(
+			app.tenantId,
+			app.name,
+		);
+
+		vm?.runJobHooks(job.name, manager);
+	}
+
+	private scheduleJob(job: JobEntity): void {
+		const { app } = job;
+		const manager = new Manager(this.grpcClient, {
+			schema: app.schema,
+		});
+
+		const vm = this.appRunnerService.getVMByTenantIdAndAppName(
+			app.tenantId,
+			app.name,
+		);
 
 		schedule.scheduleJob(job.name, job.interval, () => {
 			vm?.runJobHooks(job.name, manager);

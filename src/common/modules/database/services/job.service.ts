@@ -20,17 +20,17 @@ export class JobService {
 		});
 	}
 
-	public async getJob(jobName: string): Promise<JobEntity | null> {
+	public async getJobByName(name: string): Promise<JobEntity | null> {
 		return this.appRepository.findOne({
 			relations: ['app'],
 			where: {
-				name: jobName,
+				name,
 			},
 		});
 	}
 
 	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		const currentJob = await this.getJob(job.name!);
+		const currentJob = await this.getJobByName(job.name!);
 
 		if (!currentJob)
 			throw new BadRequestException(`Job "${job.name}" does not exist`);
@@ -56,7 +56,7 @@ export class JobService {
 
 		const result = await this.appRepository.save(entity);
 
-		return this.getJob(result.name) as Promise<JobEntity>;
+		return this.getJobByName(result.name) as Promise<JobEntity>;
 	}
 
 	public async removeJobByName(name: string): Promise<UpdateResult> {
