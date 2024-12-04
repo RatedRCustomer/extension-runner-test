@@ -24,6 +24,9 @@ export class AppEntity {
 	@Column()
 	tenantId: number;
 
+	@Column()
+	schema: string;
+
 	@CreateDateColumn()
 	createdAt: Date;
 

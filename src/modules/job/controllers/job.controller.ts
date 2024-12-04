@@ -24,13 +24,12 @@ export class JobController {
 
 	@GrpcMethod(SERVICE, 'UpdateJob')
 	async updateJob(data: IUpdateJobReq): Promise<IUpdateJobRes> {
-		console.log('UPDATE:', data);
 		return this.jobRunnerService.updateJob(data);
 	}
 
 	@GrpcMethod(SERVICE, 'RemoveJob')
 	async removeJob(data: IRemoveJobReq): Promise<Empty> {
-		console.log('REMOVE:', data);
+		await this.jobRunnerService.removeJobByName(data.name);
 		return new Empty();
 	}
 }

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JobEntity } from '../entities';
-import { DeepPartial, Repository } from 'typeorm';
+import { DeepPartial, Repository, UpdateResult } from 'typeorm';
 
 @Injectable()
 export class JobService {
@@ -30,10 +30,23 @@ export class JobService {
 
 	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
 		const currentJob = await this.getJob(job.name!);
-		return this.appRepository.save({
-			id: currentJob?.id,
-			...job,
-		});
+
+		if (!currentJob)
+			throw new BadRequestException(`Job "${job.name}" does not exist`);
+
+		return this.appRepository
+			.save({
+				id: currentJob.id,
+				...job,
+			})
+			.then((data) => ({
+				...data,
+				app: currentJob.app,
+				enabled:
+					data.enabled === undefined
+						? currentJob.enabled
+						: data.enabled,
+			}));
 	}
 
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
@@ -43,5 +56,9 @@ export class JobService {
 		const result = await this.appRepository.save(entity);
 
 		return this.getJob(result.name) as Promise<JobEntity>;
+	}
+
+	public async removeJobByName(name: string): Promise<UpdateResult> {
+		return this.appRepository.softDelete({ name });
 	}
 }

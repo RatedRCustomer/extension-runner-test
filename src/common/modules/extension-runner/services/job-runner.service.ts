@@ -30,7 +30,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		this.grpcClient = new GrpcUtil({ client });
 	}
 
-	async onApplicationBootstrap(): Promise<void> {
+	public async onApplicationBootstrap(): Promise<void> {
 		await client.connect();
 
 		this.jobService.getAllActiveJobs().then((jobs) => {
@@ -40,32 +40,62 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		});
 	}
 
-	async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
+	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
 		const createdJob = await this.jobService.createJob(entity);
 		this.runJob(createdJob);
 		return createdJob;
 	}
 
-	async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
+	public async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
 		const result = await this.jobService.updateJob(entity);
 
-		console.log(result)
-		// TODO LOGIC TO UPDATE SCHEDULER
+		if (!result.updatedAt) return result;
+
+		if (result.enabled) {
+			if (this.isJobScheduled(result.name)) {
+				this.rescheduleJob(result);
+			} else {
+				this.runJob(result);
+			}
+		} else {
+			this.cancelJob(result.name);
+		}
 
 		return result;
 	}
 
-	private async runJob(job: JobEntity) {
+	public async removeJobByName(name: string): Promise<void> {
+		await this.jobService.removeJobByName(name);
+		if (this.isJobScheduled(name)) {
+			this.cancelJob(name);
+		}
+	}
+
+	private isJobScheduled(jobName: string): boolean {
+		return !!schedule.scheduledJobs[jobName];
+	}
+
+	private runJob(job: JobEntity): void {
+		const { app } = job;
 		const manager = new Manager(this.grpcClient, {
-			schema: '',
+			schema: app.schema,
 		});
 
-		const app = this.appRunnerService
-			.getVMByTenantId(job.app.tenantId)
-			.find(({ name }) => name === job.app.name);
+		const vm = this.appRunnerService
+			.getVMByTenantId(app.tenantId)
+			.find(({ name }) => name === app.name);
 
 		schedule.scheduleJob(job.name, job.interval, () => {
-			app?.runJobHooks(job.name, {});
+			vm?.runJobHooks(job.name, manager);
 		});
+	}
+
+	private rescheduleJob(job: JobEntity): void {
+		const rescheduledJob = schedule.scheduledJobs[job.name];
+		schedule.rescheduleJob(rescheduledJob, job.interval);
+	}
+
+	private cancelJob(jobName: string): void {
+		schedule.scheduledJobs[jobName].cancel();
 	}
 }
