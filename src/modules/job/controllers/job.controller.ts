@@ -7,7 +7,6 @@ import {
 	IUpdateJobReq,
 	IUpdateJobRes,
 } from '@suppa/proto-definitions';
-import { firstValueFrom, of } from 'rxjs';
 import { Empty } from 'google-protobuf/google/protobuf/empty_pb';
 import { JobRunnerService } from '../../../common';
 
