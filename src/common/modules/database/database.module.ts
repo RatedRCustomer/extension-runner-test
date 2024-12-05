@@ -1,10 +1,11 @@
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Module, OnModuleDestroy } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { databaseConfig } from '../../configs';
+import { databaseConfig, ioRedisConfig } from '../../configs';
 import { entities } from './entities';
 import { DataSource } from 'typeorm';
-import { AppService, JobService } from './services';
+import { AppService, JobService, RedisLockService } from './services';
+import { RedisModule } from '@nestjs-modules/ioredis';
 
 @Module({
 	imports: [
@@ -14,9 +15,13 @@ import { AppService, JobService } from './services';
 			synchronize: true,
 		}),
 		TypeOrmModule.forFeature(entities),
+		RedisModule.forRoot({
+			type: 'single',
+			options: ioRedisConfig,
+		}),
 	],
-	providers: [AppService, JobService],
-	exports: [AppService, JobService],
+	providers: [AppService, JobService, RedisLockService],
+	exports: [AppService, JobService, RedisLockService],
 })
 export class DatabaseModule implements OnModuleDestroy {
 	constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
