@@ -1,4 +1,4 @@
-import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DeepPartial } from 'typeorm';
 import { JobEntity, JobService } from '../../database';
 import { AppRunnerService } from './app-runner.service';
@@ -6,15 +6,15 @@ import { GrpcUtil, Manager } from '@suppa/sdk';
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import { entityBuilderDefinition } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
-
-// @ts-ignore
-const schedule = require('node-schedule');
-const client = require('redis').createClient(),
-	lock = require('redis-lock')(client);
+import schedule from 'node-schedule';
+import Client from 'ioredis';
+import Redlock from 'redlock';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
 	private readonly grpcClient: GrpcUtil;
+	private readonly redlock: Redlock;
+	private readonly redisClient: Client;
 
 	constructor(
 		private readonly jobService: JobService,
@@ -28,11 +28,15 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		);
 
 		this.grpcClient = new GrpcUtil({ client });
+
+		this.redisClient = new Client();
+
+		this.redlock = new Redlock([
+			this.redisClient as unknown as Redlock.CompatibleRedisClient,
+		]);
 	}
 
 	public async onApplicationBootstrap(): Promise<void> {
-		await client.connect();
-
 		this.jobService.getAllActiveJobs().then((jobs) => {
 			jobs.forEach((job) => {
 				this.scheduleJob(job);
@@ -98,7 +102,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		vm?.runJobHooks(job.name, manager);
 	}
 
-	private scheduleJob(job: JobEntity): void {
+	private async scheduleJob(job: JobEntity): Promise<void> {
 		const { app } = job;
 		const manager = new Manager(this.grpcClient, {
 			schema: app.schema,
@@ -109,8 +113,25 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			app.name,
 		);
 
-		schedule.scheduleJob(job.name, job.interval, () => {
-			vm?.runJobHooks(job.name, manager);
+		schedule.scheduleJob(job.name, job.interval, async () => {
+			const date = new Date();
+			const duration = this.getLockTimeout(date.getTime(), job.name);
+			try {
+				await this.redlock.acquire([job.name], duration);
+				Logger.log(`Run job ${job.name}`);
+				this.redisClient.hset(
+					'jobs-last-start',
+					job.name,
+					date.toISOString(),
+				);
+				vm?.runJobHooks(job.name, manager);
+			} catch (error) {
+				if (error instanceof Redlock.LockError) {
+					Logger.log(`RedisLock ${job.name} is locked`);
+				} else {
+					throw error;
+				}
+			}
 		});
 	}
 
@@ -121,5 +142,12 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 	private cancelJob(jobName: string): void {
 		schedule.scheduledJobs[jobName].cancel();
+	}
+
+	private getLockTimeout(startTime: number, jobName: string): number {
+		return (
+			schedule.scheduledJobs[jobName].nextInvocation().getTime() -
+			startTime
+		);
 	}
 }
