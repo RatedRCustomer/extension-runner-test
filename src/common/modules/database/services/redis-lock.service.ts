@@ -13,9 +13,14 @@ export class RedisLockService {
 		]);
 	}
 
-	public async lock(lockName: string, timeout: number): Promise<void> {
+	public async lock(
+		lockName: string,
+		timeout: number,
+		fn: () => void,
+	): Promise<void> {
 		try {
 			await this.redlock.acquire([lockName], timeout);
+			fn();
 		} catch (error) {
 			if (error instanceof Redlock.LockError) {
 				Logger.log(`RedisLock: "${lockName}" is locked`);

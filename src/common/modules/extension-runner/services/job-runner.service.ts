@@ -126,14 +126,15 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		schedule.scheduleJob(job.name, job.interval, async () => {
 			const date = new Date();
 			const duration = this.getLockTimeout(date.getTime(), job.name);
-			await this.lock.lock(job.name, duration);
-			Logger.log(`Run job ${job.name}`);
-			this.redis.hset(
-				REDIS_KEY.JOBS_LAST_START,
-				job.name,
-				date.toISOString(),
-			);
-			vm?.runJobHooks(job.name, manager);
+			await this.lock.lock(job.name, duration, () => {
+				Logger.log(`Run job ${job.name}`);
+				this.redis.hset(
+					REDIS_KEY.JOBS_LAST_START,
+					job.name,
+					date.toISOString(),
+				);
+				vm?.runJobHooks(job.name, manager);
+			});
 		});
 	}
 
