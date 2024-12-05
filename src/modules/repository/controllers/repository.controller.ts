@@ -23,10 +23,12 @@ export class RepositoryController {
 	): Promise<Empty> {
 		const { tokenPayload } = getMetadataValues(metadata, ['tokenPayload']);
 		const account: IAccountPayload = JSON.parse(tokenPayload);
+		const { tenant } = account;
 
 		const app = await this.appRunnerService.createApp({
 			...data,
-			tenantId: account.tenant.id,
+			tenantId: tenant.id,
+			schema: tenant.schema,
 		});
 
 		const vm = await this.appRunnerService.runApp(app);
