@@ -9,6 +9,8 @@ import { entityBuilderConfig } from '../../../configs';
 import schedule from 'node-schedule';
 import Client from 'ioredis';
 import Redlock from 'redlock';
+import { JobExtended } from '../types/jobs.type';
+import { REDIS_KEY } from '../utils/redis-keys';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -44,8 +46,21 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		});
 	}
 
-	public async getJobs(): Promise<JobEntity[]> {
-		return this.jobService.getNotDeletedJobs();
+	public async getJobs(): Promise<JobExtended[]> {
+		return this.jobService.getNotDeletedJobs().then((jobs) =>
+			Promise.all(
+				jobs.map(async (job) => {
+					const lastStart = await this.redisClient.hget(
+						REDIS_KEY.JOBS_LAST_START,
+						job.name,
+					);
+					return {
+						...job,
+						lastStart: lastStart ?? undefined,
+					};
+				}),
+			),
+		);
 	}
 
 	public async forceExecuteJob(jobName: string): Promise<void> {
@@ -120,7 +135,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 				await this.redlock.acquire([job.name], duration);
 				Logger.log(`Run job ${job.name}`);
 				this.redisClient.hset(
-					'jobs-last-start',
+					REDIS_KEY.JOBS_LAST_START,
 					job.name,
 					date.toISOString(),
 				);
