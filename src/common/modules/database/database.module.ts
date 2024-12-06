@@ -4,7 +4,12 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { databaseConfig, ioRedisConfig } from '../../configs';
 import { entities } from './entities';
 import { DataSource } from 'typeorm';
-import { AppService, JobService, RedisLockService } from './services';
+import {
+	AppService,
+	JobService,
+	RedisLockService,
+	RedisService,
+} from './services';
 import { RedisModule } from '@nestjs-modules/ioredis';
 
 @Module({
@@ -20,8 +25,8 @@ import { RedisModule } from '@nestjs-modules/ioredis';
 			options: ioRedisConfig,
 		}),
 	],
-	providers: [AppService, JobService, RedisLockService],
-	exports: [AppService, JobService, RedisLockService],
+	providers: [AppService, JobService, RedisLockService, RedisService],
+	exports: [AppService, JobService, RedisLockService, RedisService],
 })
 export class DatabaseModule implements OnModuleDestroy {
 	constructor(@InjectDataSource() private readonly dataSource: DataSource) {}

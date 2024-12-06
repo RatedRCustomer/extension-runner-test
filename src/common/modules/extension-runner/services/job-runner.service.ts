@@ -1,17 +1,19 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DeepPartial } from 'typeorm';
-import { JobEntity, JobService, RedisLockService } from '../../database';
+import {
+	JobEntity,
+	JobService,
+	RedisLockService,
+	RedisService,
+} from '../../database';
 import { AppRunnerService } from './app-runner.service';
 import { GrpcUtil, Manager } from '@suppa/sdk';
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import { entityBuilderDefinition } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
 import schedule from 'node-schedule';
-import Redlock from 'redlock';
 import { JobExtended } from '../types/jobs.type';
-import { REDIS_KEY } from '../utils/redis-keys';
-import { InjectRedis } from '@nestjs-modules/ioredis';
-import { Redis } from 'ioredis';
+import { REDIS_KEY } from '../../database/types';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -21,7 +23,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		private readonly jobService: JobService,
 		private readonly appRunnerService: AppRunnerService,
 		private readonly lock: RedisLockService,
-		@InjectRedis() private readonly redis: Redis,
+		private readonly redisService: RedisService,
 	) {
 		const gRPC = loadPackageDefinition(entityBuilderDefinition)
 			.entity_data as any;
@@ -45,7 +47,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		return this.jobService.getNotDeletedJobs().then((jobs) =>
 			Promise.all(
 				jobs.map(async (job) => {
-					const lastStart = await this.redis.hget(
+					const lastStart = await this.redisService.hGet(
 						REDIS_KEY.JOBS_LAST_START,
 						job.name,
 					);
@@ -128,7 +130,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			const duration = this.getLockTimeout(date.getTime(), job.name);
 			await this.lock.lock(job.name, duration, () => {
 				Logger.log(`Run job ${job.name}`);
-				this.redis.hset(
+				this.redisService.hSet(
 					REDIS_KEY.JOBS_LAST_START,
 					job.name,
 					date.toISOString(),

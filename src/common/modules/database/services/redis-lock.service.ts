@@ -13,6 +13,11 @@ export class RedisLockService {
 		]);
 	}
 
+	/**
+	 * @param lockName
+	 * @param timeout
+	 * @param fn - function to execute if lock is released
+	 */
 	public async lock(
 		lockName: string,
 		timeout: number,
