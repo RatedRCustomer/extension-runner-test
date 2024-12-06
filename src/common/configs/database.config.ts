@@ -15,7 +15,7 @@ export const databaseConfig: DataSourceOptions = {
 	poolSize: Number(env.DB_MAX_POOL_SIZE || 10),
 	parseInt8: true,
 	cache: {
-		type: 'redis',
+		type: 'ioredis',
 		options: redisConfig,
 	},
 	namingStrategy: new SnakeNamingStrategy(),
