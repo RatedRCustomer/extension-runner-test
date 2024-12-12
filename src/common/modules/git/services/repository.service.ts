@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { SimpleGit, simpleGit } from 'simple-git';
+import { Injectable, Logger } from '@nestjs/common';
+import { simpleGit } from 'simple-git';
 import path, { join } from 'path';
 import fs from 'fs';
 import esbuild from 'esbuild';
 import { dependencies, devDependencies } from '../../../../../package.json';
+import { exec, execSync } from 'node:child_process';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { swcDir } = require('@swc/cli');
 
 @Injectable()
 export class RepositoryService {
@@ -29,14 +32,41 @@ export class RepositoryService {
 			...Object.keys(devDependencies || {}),
 		];
 		const outFile = join(localDir, 'dist/index.js');
+		const swcrcPath = join(localDir, '.swcrc');
+
+		const swcOptions = {
+			jsc: {
+				target: 'esnext',
+				externalHelpers: true,
+				parser: {
+					syntax: 'typescript',
+					decorators: true,
+				},
+				transform: {
+					decoratorMetadata: true,
+				},
+			},
+			module: {
+				type: 'commonjs',
+			},
+			sourceMaps: true,
+		};
+
+		fs.writeFileSync(swcrcPath, JSON.stringify(swcOptions, null, 2));
+
+		execSync(`pnpm swc 'src' -d 'dist'`, {
+			cwd: localDir,
+			stdio: 'ignore',
+		});
 
 		await esbuild.build({
-			entryPoints: [join(localDir, 'src/index.ts')],
+			entryPoints: [join(localDir, 'dist/src/index.js')],
 			bundle: true,
 			platform: 'node',
+			format: 'cjs',
 			outfile: outFile,
 			external,
-			format: 'cjs',
+			minify: true,
 		});
 
 		return path.resolve(__dirname, outFile);
