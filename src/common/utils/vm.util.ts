@@ -1,5 +1,5 @@
 import 'tsconfig-paths/register';
-import { Context, createContext, Script } from 'vm';
+import { createContext, Script } from 'vm';
 import {
 	BaseEntity,
 	EXTENSION_METADATA_KEY,
@@ -10,67 +10,90 @@ import {
 	Manager,
 } from '@suppa/sdk';
 import { IAccountPayload } from '@suppa/proto-definitions';
+import { DiscoveryService, NestFactory } from '@nestjs/core';
 import fs from 'fs';
 
 export class VirtualMachine {
-	private readonly sandbox: Sandbox;
-	private readonly context: Context;
-	readonly name: string;
+	private sandbox: Sandbox;
+	name: string;
 
-	constructor(name: string, localUrl: string) {
-		this.name = name;
-		this.sandbox = {
-			jobs: [],
+	private constructor() {}
+
+	static async create(
+		name: string,
+		localUrl: string,
+	): Promise<VirtualMachine> {
+		const instance = new this();
+
+		instance.name = name;
+		instance.sandbox = {
+			require: this.safeRequire,
+			exports: {},
+			controllers: [],
 			extensions: [],
-			module: {},
-			require: this.safeRequire(),
-			Reflect,
+			jobs: [],
 			console,
+			NestFactory,
+			EXTENSION_METADATA_KEY,
+			JOB_METADATA_KEY,
+			JOB_HOOK_METADATA_KEY,
+			HOOK_METADATA_KEY,
+			Reflect,
+			DiscoveryService,
 		};
-		this.context = createContext(this.sandbox);
+
+		const context = createContext(instance.sandbox);
 
 		const script = new Script(`
 			${fs.readFileSync(localUrl)}
 			
-			const classDefinitions = typeof src_default === 'object' ? Object.values(src_default) 
-				: typeof src_exports === 'object' ? Object.values(src_exports)
-				: typeof module.exports === 'object' ? Object.values(module.exports)
-				: []
+			const bootstrap = async () => {
+				const app = await NestFactory.createApplicationContext(exports.AppModule);
+				await app.init()
 			
-			classDefinitions.forEach((Class) => {
-				const jobMetadata = Reflect.getMetadata('${JOB_METADATA_KEY}', Class);
-				const extensionMetadata = Reflect.getMetadata('${EXTENSION_METADATA_KEY}', Class);
-								
-				if (jobMetadata) {
-					const hooks = Reflect.getMetadata('${JOB_HOOK_METADATA_KEY}', Class);
-					
-	   				jobs.push({
-	   					instance: new Class(),
-	   					metadata: jobMetadata,
-	   					hooks
-	   				});
-   				}
-				
-				if (extensionMetadata) {
-					const hooks = Reflect.getMetadata('${HOOK_METADATA_KEY}', Class);
-					
-					extensions.push({
-						instance: new Class(),
-						metadata: extensionMetadata,
-						hooks
-					});
-				}
-			});
+				const discoveryService = app.get(DiscoveryService);
+				const providers = discoveryService.getProviders();
 
-			extensions.sort(
-				(a, b) => (b.metadata.priority || 0) - (a.metadata.priority || 0),
-			);
+				for (const { metatype, instance } of providers) {
+				  if (!metatype || !instance) continue;
+				  
+					const jobMetadata = Reflect.getMetadata(JOB_METADATA_KEY, metatype);
+					const extensionMetadata = Reflect.getMetadata(EXTENSION_METADATA_KEY, metatype);
+					
+					if (jobMetadata) {
+						const hooks = Reflect.getMetadata(JOB_HOOK_METADATA_KEY, metatype);
+					
+					   jobs.push({
+					   		instance,
+					   		metadata: jobMetadata,
+					   		hooks
+					   });
+					}
+					
+					if (extensionMetadata) {
+						const hooks = Reflect.getMetadata(HOOK_METADATA_KEY, metatype);
+					
+						extensions.push({
+							instance,
+							metadata: extensionMetadata,
+							hooks
+						});
+					}
+				}
+
+				extensions.sort(
+					(a, b) => (b.metadata.priority || 0) - (a.metadata.priority || 0),
+				);
+			}
+			
+			bootstrap()
     	`);
 
-		script.runInContext(this.context, {
-			timeout: 300,
-			displayErrors: false,
+		await script.runInNewContext(context, {
+			displayErrors: true,
 		});
+
+		return instance;
 	}
 
 	beforeSelect(
@@ -221,27 +244,30 @@ export class VirtualMachine {
 
 		const methodContext = createContext(methodSandbox);
 
-		return script.runInContext(methodContext, { displayErrors: true });
+		return script.runInNewContext(methodContext, { displayErrors: true });
 	}
 
-	private safeRequire() {
+	private static get safeRequire() {
+		const whiteList = [
+			'@suppa/sdk',
+			'@suppa/proto-definitions',
+			'moment',
+			'moment-business-time',
+			'@nestjs',
+			'@swc',
+		];
+
 		return (moduleName: string) => {
-			if (
-				[
-					'@suppa/sdk',
-					'@suppa/proto-definitions',
-					'moment',
-					'moment-business-time',
-				].includes(moduleName)
-			) {
+			if (whiteList.some((pack) => moduleName.startsWith(pack))) {
 				return require(moduleName);
 			}
-			throw new TypeError(`Module '${moduleName}' is not allowed`);
+			throw new TypeError(`Module "${moduleName}" is not allowed`);
 		};
 	}
 }
 
 interface Sandbox {
+	controllers: any[];
 	extensions: any[];
 	jobs: any[];
 	result?: any;
