@@ -29,7 +29,8 @@ export class VirtualMachine {
 		instance.sandbox = {
 			require: this.safeRequire,
 			exports: {},
-			controllers: [],
+			module: {},
+			controllers: {},
 			extensions: [],
 			jobs: [],
 			console,
