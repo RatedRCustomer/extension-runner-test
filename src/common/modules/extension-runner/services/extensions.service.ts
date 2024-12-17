@@ -4,8 +4,7 @@ import {
 	entityBuilderDefinition,
 	QueryOptions,
 } from '@suppa/proto-definitions';
-import { BaseEntity, GrpcUtil, HookTypeEnum } from '@suppa/sdk';
-import { Manager } from '@suppa/sdk';
+import { BaseEntity, GrpcUtil, HookTypeEnum, QueryManager } from '@suppa/sdk';
 import { AppRunnerService } from './app-runner.service';
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import { entityBuilderConfig } from '../../../configs';
@@ -33,7 +32,7 @@ export class ExtensionsService {
 		const { table, tokenPayload, schema, traceId } = options;
 
 		const accountId = tokenPayload.accountId;
-		const manager = new Manager(this.grpcClient, {
+		const manager = new QueryManager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 			traceId,
@@ -68,7 +67,7 @@ export class ExtensionsService {
 	): Promise<BaseEntity[]> {
 		const { table, tokenPayload, schema, traceId } = options;
 
-		const manager = new Manager(this.grpcClient, {
+		const manager = new QueryManager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 			traceId,

@@ -1,14 +1,14 @@
 import 'tsconfig-paths/register';
 import { createContext, Script } from 'vm';
 import {
-	Account,
 	EXTENSION_METADATA_KEY,
 	HOOK_METADATA_KEY,
 	HookTypeEnum,
 	JOB_HOOK_METADATA_KEY,
 	JOB_METADATA_KEY,
-	Manager,
 	MethodTypeEnum,
+	QueryManager,
+	TAccount,
 } from '@suppa/sdk';
 import { DiscoveryService, NestFactory } from '@nestjs/core';
 import fs from 'fs';
@@ -96,8 +96,8 @@ export class VirtualMachine {
 		hook: HookTypeEnum,
 		table: string,
 		result: T,
-		manager: Manager,
-		account: Account,
+		manager: QueryManager,
+		account: TAccount,
 	): Promise<T> {
 		const { extensions } = this.sandbox;
 		const methodSandbox = {
@@ -133,31 +133,18 @@ export class VirtualMachine {
 	}
 
 	getControllerHook(method: MethodTypeEnum, path: string) {
-		return async (data: any, manager: Manager, account: Account) => {
-			const { controllers } = this.sandbox;
+		return async (request: any) => {
+			const controller = this.sandbox.controllers[path];
+			const { methodName, propertyMetadata } = controller[method];
+
 			const methodSandbox = {
-				controllers,
-				console,
-				params: { manager, account, data },
-				providedMetadata: { path, method },
+				args: this.extractArguments(request, propertyMetadata),
+				instance: controller.instance,
+				methodName: methodName,
 			};
 
 			const script = new Script(`
-        		async function method() {
-					const { path, method } = providedMetadata;
-					
-					const controller = controllers[path];
-					const methodMetadata = controller?.[method];
-					
-					if (!methodMetadata)
-							throw Error('Method ' + method + ': "' + path + '" ' + 'is not implemented.')
-							
-					const { manager, account, data } = params;
-        			
-					return controller.instance[methodMetadata.methodName](data, manager, account);
-        		}
-        		
-				method();
+				instance[methodName](...args);
     		`);
 
 			const methodContext = createContext(methodSandbox);
@@ -170,6 +157,55 @@ export class VirtualMachine {
 
 	hasController(path: string): boolean {
 		return !!this.sandbox.controllers[path];
+	}
+
+	private extractArguments(req: any, metadata: Record<string, any>): any[] {
+		const args: any[] = [];
+
+		for (const [key, meta] of Object.entries(metadata) as [
+			string,
+			{ data?: string; pipes?: any[] },
+		][]) {
+			// Separate key to "type" and "index" (example, '6:1')
+			const [typeStr, indexStr] = key.split(':');
+			const type = parseInt(typeStr, 10);
+			const index = parseInt(indexStr, 10);
+
+			const { data } = meta;
+
+			switch (type) {
+				case 0: // @Request() / @Req()
+					args[index] = req;
+					break;
+				case 3: // @Body()
+					args[index] = data ? req.body?.[data] : req.body;
+					break;
+				case 4: // @Param()
+					args[index] = data ? req.params?.[data] : req.params;
+					break;
+				case 5: // @Query()
+					args[index] = data ? req.query?.[data] : req.query;
+					break;
+				case 6: // @Headers()
+					args[index] = data
+						? req.headers?.[data.toLowerCase()]
+						: req.headers;
+					break;
+				case 7: // @Session()
+					args[index] = data ? req.session?.[data] : req.session;
+					break;
+				case 9: // @Account()
+					args[index] = req.account;
+					break;
+				case 10: // @Manager()
+					args[index] = req.manager;
+					break;
+				default:
+					args[index] = undefined;
+			}
+		}
+
+		return args;
 	}
 
 	private static get safeRequire() {
@@ -244,11 +280,12 @@ export class VirtualMachine {
 				
 				    methodNames.forEach((methodName) => {
 						if (methodName === 'constructor') return;
-					
+						
 						const methodHandler = prototype[methodName];
 						const httpMethodIndex = Reflect.getMetadata(METHOD_METADATA, methodHandler);
 						const path = Reflect.getMetadata(PATH_METADATA, methodHandler) || '';
-					
+						const propertyMetadata = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName);
+						
 						if (typeof httpMethodIndex === 'number') {
 							const metaPath = controllerPath + path;
 					
@@ -256,7 +293,8 @@ export class VirtualMachine {
 								instance
 				  			};
 				  			regControllers[metaPath][HTTP_METHODS[httpMethodIndex]] = {
-				  				methodName
+				  				methodName,
+				  				propertyMetadata
 				  			};
 						}
 				    });
@@ -288,7 +326,12 @@ export class VirtualMachine {
 interface Sandbox {
 	controllers: Record<
 		string,
-		{ instance: any; metadata: Record<string, { methodName: string }> }
+		Record<
+			MethodTypeEnum,
+			{ methodName: string; propertyMetadata: any }
+		> & {
+			instance: any;
+		}
 	>;
 	extensions: { instance: any; metadata: any; hooks: any }[];
 	jobs: { instance: any; metadata: any; hooks: any }[];
