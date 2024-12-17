@@ -1,20 +1,36 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { AppEntity, AppService } from '../../database';
 import { join, resolve } from 'path';
 import { RepositoryService } from '../../git';
 import { VirtualMachine } from '../../../utils';
 import { DeepPartial } from 'typeorm';
+import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
+import { entityBuilderDefinition } from '@suppa/proto-definitions';
+import { entityBuilderConfig } from '../../../configs';
+import { GrpcUtil } from '@suppa/sdk';
 
 const BASE_REPOS_URL = resolve(__dirname, '../../../../temp');
+const WARN_GET_REPOSITORY_SIZE = 1000;
 
 @Injectable()
 export class AppRunnerService implements OnModuleInit {
+	readonly grpcClient: GrpcUtil;
+
 	private appVMs: Record<string, VirtualMachine[] | undefined> = {};
 
 	constructor(
 		private readonly appService: AppService,
 		private readonly repositoryService: RepositoryService,
-	) {}
+	) {
+		const gRPC = loadPackageDefinition(entityBuilderDefinition)
+			.entity_data as any;
+		const client = new gRPC.EntityDataService(
+			entityBuilderConfig.url,
+			credentials.createInsecure(),
+		);
+
+		this.grpcClient = new GrpcUtil({ client });
+	}
 
 	async onModuleInit() {
 		console.group('App starting:');
@@ -58,13 +74,25 @@ export class AppRunnerService implements OnModuleInit {
 	}
 
 	async runApp(app: AppEntity): Promise<VirtualMachine> {
-		const repoUrl = join(BASE_REPOS_URL, app.name);
-		const localUrl = await this.repositoryService.cloneOrUpdateRepo(
+		const localPath = join(BASE_REPOS_URL, app.name);
+		const getRepoTime = await this.repositoryService.cloneOrUpdateRepo(
 			app.repositoryUrl,
-			repoUrl,
+			localPath,
 		);
 
-		return VirtualMachine.create(app.name, localUrl);
+		const bundle = await this.repositoryService.build(localPath);
+
+		Logger[getRepoTime > WARN_GET_REPOSITORY_SIZE ? 'warn' : 'log'](
+			{
+				message: 'Update or register application',
+				cloneTime: getRepoTime,
+				buildTime: bundle.time,
+				bundleSize: bundle.size || null,
+			},
+			AppRunnerService.name,
+		);
+
+		return VirtualMachine.create(app.name, bundle.path);
 	}
 
 	async reloadApp(appName: string) {

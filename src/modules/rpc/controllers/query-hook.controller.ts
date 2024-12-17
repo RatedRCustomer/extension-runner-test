@@ -7,13 +7,13 @@ import {
 	IAfterQuery,
 	IBeforeQuery,
 } from '@suppa/proto-definitions';
-import { HookService, THookName } from '../../../common';
+import { ExtensionsService, THookName } from '../../../common';
 
 const SERVICE = 'HookService';
 
 @Controller()
 export class QueryHookController {
-	constructor(private readonly hookService: HookService) {}
+	constructor(private readonly hookService: ExtensionsService) {}
 
 	@GrpcMethod(SERVICE, 'BeforeQuery')
 	async beforeQuery(
