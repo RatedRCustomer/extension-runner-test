@@ -34,6 +34,6 @@ WORKDIR ./app
 COPY package.json pnpm-lock.yaml ./
 COPY --from=builder /app/dist ./dist
 COPY --from=dependencies /app/node_modules ./node_modules
-COPY --from=dependencies /app/pnpm-lock.yaml /app/package.json ./
+COPY --from=dependencies /app/pnpm-lock.yaml /app/package.json /app/tsconfig.json /app/tsconfig.build.json ./
 
 CMD ["/bin/sh", "-c", "npm run start:prod"]
