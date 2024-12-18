@@ -7,6 +7,8 @@ import { dependencies, devDependencies } from '../../../../../package.json';
 import { esbuildDecorators } from '@anatine/esbuild-decorators';
 import { round } from 'lodash';
 
+const TSCONFIG_PATH = join(process.cwd(), 'tsconfig.build.json');
+
 @Injectable()
 export class RepositoryService {
 	/**
@@ -73,7 +75,11 @@ export class RepositoryService {
 			format: 'cjs',
 			outfile: outFile,
 			external,
-			plugins: [esbuildDecorators()],
+			plugins: [
+				esbuildDecorators({
+					tsconfig: TSCONFIG_PATH,
+				}),
+			],
 			metafile: true,
 			minify: true,
 		});
