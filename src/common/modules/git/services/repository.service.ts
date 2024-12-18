@@ -1,19 +1,22 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { simpleGit } from 'simple-git';
-import path, { join } from 'path';
+import { join, resolve } from 'path';
 import fs from 'fs';
 import esbuild from 'esbuild';
 import { dependencies, devDependencies } from '../../../../../package.json';
-import { exec, execSync } from 'node:child_process';
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { swcDir } = require('@swc/cli');
+import { esbuildDecorators } from '@anatine/esbuild-decorators';
+import { round } from 'lodash';
 
 @Injectable()
 export class RepositoryService {
+	/**
+	 * @return Execution time
+	 */
 	async cloneOrUpdateRepo(
 		repoPath: string,
 		localDir: string,
-	): Promise<string> {
+	): Promise<number> {
+		const start = performance.now();
 		const git = simpleGit();
 
 		if (fs.existsSync(localDir)) {
@@ -23,52 +26,64 @@ export class RepositoryService {
 			await git.clone(repoPath, localDir);
 		}
 
-		return this.buildRepo(localDir);
+		return round(performance.now() - start, 3);
 	}
 
-	private async buildRepo(localDir: string): Promise<string> {
+	async build(
+		localDir: string,
+	): Promise<{ path: string; time: number; size?: number }> {
 		const external = [
 			...Object.keys(dependencies || {}),
 			...Object.keys(devDependencies || {}),
 		];
 		const outFile = join(localDir, 'dist/index.js');
-		const swcrcPath = join(localDir, '.swcrc');
+		// const swcrcPath = join(localDir, '.swcrc');
+		//
+		// const swcOptions = {
+		// 	jsc: {
+		// 		target: 'esnext',
+		// 		externalHelpers: true,
+		// 		parser: {
+		// 			syntax: 'typescript',
+		// 			decorators: true,
+		// 		},
+		// 		transform: {
+		// 			decoratorMetadata: true,
+		// 		},
+		// 	},
+		// 	module: {
+		// 		type: 'commonjs',
+		// 	},
+		// 	sourceMaps: true,
+		// };
+		//
+		// fs.writeFileSync(swcrcPath, JSON.stringify(swcOptions, null, 2));
 
-		const swcOptions = {
-			jsc: {
-				target: 'esnext',
-				externalHelpers: true,
-				parser: {
-					syntax: 'typescript',
-					decorators: true,
-				},
-				transform: {
-					decoratorMetadata: true,
-				},
-			},
-			module: {
-				type: 'commonjs',
-			},
-			sourceMaps: true,
-		};
+		// spawnSync('npx', ['swc', 'src', '-d', 'dist'], {
+		// 	stdio: 'inherit',
+		// 	cwd: localDir,
+		// });
 
-		fs.writeFileSync(swcrcPath, JSON.stringify(swcOptions, null, 2));
+		const start = performance.now();
 
-		execSync(`pnpm swc 'src' -d 'dist'`, {
-			cwd: localDir,
-			stdio: 'ignore',
-		});
-
-		await esbuild.build({
-			entryPoints: [join(localDir, 'dist/src/index.js')],
+		const data = await esbuild.build({
+			entryPoints: [join(localDir, 'src/index.js')],
 			bundle: true,
 			platform: 'node',
 			format: 'cjs',
 			outfile: outFile,
 			external,
+			plugins: [esbuildDecorators()],
+			metafile: true,
 			minify: true,
 		});
 
-		return path.resolve(__dirname, outFile);
+		const outputs = data.metafile?.outputs;
+
+		return {
+			path: resolve(__dirname, outFile),
+			time: round(performance.now() - start, 3),
+			size: outputs ? Object.values(outputs)[0]?.bytes : undefined,
+		};
 	}
 }

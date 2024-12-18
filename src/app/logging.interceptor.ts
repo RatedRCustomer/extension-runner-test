@@ -7,10 +7,13 @@ import {
 } from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
 import { Metadata } from '@grpc/grpc-js';
+import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
 	intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+		if (isRabbitContext(context)) return next.handle();
+
 		const rpc = context.switchToRpc();
 		const metadata = rpc.getContext<Metadata>();
 		const data = rpc.getData();

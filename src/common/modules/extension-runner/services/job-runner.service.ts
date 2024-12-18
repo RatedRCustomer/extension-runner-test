@@ -7,33 +7,19 @@ import {
 	RedisService,
 } from '../../database';
 import { AppRunnerService } from './app-runner.service';
-import { GrpcUtil, Manager } from '@suppa/sdk';
-import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
-import { entityBuilderDefinition } from '@suppa/proto-definitions';
-import { entityBuilderConfig } from '../../../configs';
+import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
-	private readonly grpcClient: GrpcUtil;
-
 	constructor(
 		private readonly jobService: JobService,
 		private readonly appRunnerService: AppRunnerService,
 		private readonly lock: RedisLockService,
 		private readonly redisService: RedisService,
-	) {
-		const gRPC = loadPackageDefinition(entityBuilderDefinition)
-			.entity_data as any;
-		const client = new gRPC.EntityDataService(
-			entityBuilderConfig.url,
-			credentials.createInsecure(),
-		);
-
-		this.grpcClient = new GrpcUtil({ client });
-	}
+	) {}
 
 	public async onApplicationBootstrap(): Promise<void> {
 		this.jobService.getAllActiveJobs().then((jobs) => {
@@ -102,7 +88,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 	private runJob(job: JobEntity): void {
 		const { app } = job;
-		const manager = new Manager(this.grpcClient, {
+		const manager = new QueryManager(this.appRunnerService.grpcClient, {
 			schema: app.schema,
 		});
 
@@ -116,7 +102,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 	private async scheduleJob(job: JobEntity): Promise<void> {
 		const { app } = job;
-		const manager = new Manager(this.grpcClient, {
+		const manager = new QueryManager(this.appRunnerService.grpcClient, {
 			schema: app.schema,
 		});
 

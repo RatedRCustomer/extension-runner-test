@@ -4,14 +4,13 @@ import {
 	entityBuilderDefinition,
 	QueryOptions,
 } from '@suppa/proto-definitions';
-import { BaseEntity, GrpcUtil } from '@suppa/sdk';
-import { Manager } from '@suppa/sdk';
+import { BaseEntity, GrpcUtil, HookTypeEnum, QueryManager } from '@suppa/sdk';
 import { AppRunnerService } from './app-runner.service';
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import { entityBuilderConfig } from '../../../configs';
 
 @Injectable()
-export class HookService {
+export class ExtensionsService {
 	private readonly grpcClient: GrpcUtil;
 
 	constructor(private readonly appRunnerService: AppRunnerService) {
@@ -32,7 +31,8 @@ export class HookService {
 	): Promise<any> {
 		const { table, tokenPayload, schema, traceId } = options;
 
-		const manager = new Manager(this.grpcClient, {
+		const accountId = tokenPayload.accountId;
+		const manager = new QueryManager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 			traceId,
@@ -40,17 +40,21 @@ export class HookService {
 
 		const methodName =
 			hook === 'select'
-				? 'beforeSelect'
+				? HookTypeEnum.BeforeSelect
 				: hook === 'insert'
-					? 'beforeInsert'
-					: 'beforeUpdate';
+					? HookTypeEnum.BeforeInsert
+					: HookTypeEnum.BeforeUpdate;
 
-		const apps = this.appRunnerService.getVMByTenantId(
-			tokenPayload?.accountId as number,
-		);
+		const apps = this.appRunnerService.getVMByTenantId(accountId);
 
 		for (const app of apps) {
-			query = await app[methodName](table, query, manager, tokenPayload);
+			query = await app.callExtensionHook(
+				methodName,
+				table,
+				query,
+				manager,
+				{ id: accountId, username: tokenPayload.username },
+			);
 		}
 
 		return query;
@@ -63,7 +67,7 @@ export class HookService {
 	): Promise<BaseEntity[]> {
 		const { table, tokenPayload, schema, traceId } = options;
 
-		const manager = new Manager(this.grpcClient, {
+		const manager = new QueryManager(this.grpcClient, {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 			traceId,
@@ -71,22 +75,22 @@ export class HookService {
 
 		const methodName =
 			hook === 'select'
-				? 'afterSelect'
+				? HookTypeEnum.AfterSelect
 				: hook === 'insert'
-					? 'afterInsert'
-					: 'afterUpdate';
+					? HookTypeEnum.AfterInsert
+					: HookTypeEnum.AfterUpdate;
 
 		const apps = this.appRunnerService.getVMByTenantId(
-			tokenPayload?.accountId as number,
+			tokenPayload.tenant.id,
 		);
 
 		for (const app of apps) {
-			// @ts-ignore
-			records = await app[methodName](
+			records = await app.callExtensionHook(
+				methodName,
 				table,
 				records,
 				manager,
-				tokenPayload,
+				{ id: tokenPayload.accountId, username: tokenPayload.username },
 			);
 		}
 
