@@ -67,7 +67,7 @@ export class RepositoryService {
 		const start = performance.now();
 
 		const data = await esbuild.build({
-			entryPoints: [join(localDir, 'src/index.js')],
+			entryPoints: [join(localDir, 'src/index.ts')],
 			bundle: true,
 			platform: 'node',
 			format: 'cjs',
