@@ -28,7 +28,7 @@ export class RedisLockService {
 			fn();
 		} catch (error) {
 			if (error instanceof Redlock.LockError) {
-				Logger.log(`RedisLock: "${lockName}" is locked`);
+				Logger.warn(`Job "${lockName}" is locked`, 'RedisLock');
 			} else {
 				throw error;
 			}

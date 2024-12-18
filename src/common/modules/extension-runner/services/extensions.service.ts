@@ -48,13 +48,12 @@ export class ExtensionsService {
 		const apps = this.appRunnerService.getVMByTenantId(accountId);
 
 		for (const app of apps) {
-			query = await app.callExtensionHook(
-				methodName,
-				table,
-				query,
+			const hook = app.getExtensionHook(methodName, table);
+
+			query = await hook(query, {
 				manager,
-				{ id: accountId, username: tokenPayload.username },
-			);
+				account: { id: accountId, username: tokenPayload.username },
+			});
 		}
 
 		return query;
@@ -62,7 +61,7 @@ export class ExtensionsService {
 
 	async afterQuery(
 		hook: THookName,
-		records: BaseEntity[],
+		result: BaseEntity[],
 		options: QueryOptions,
 	): Promise<BaseEntity[]> {
 		const { table, tokenPayload, schema, traceId } = options;
@@ -85,15 +84,18 @@ export class ExtensionsService {
 		);
 
 		for (const app of apps) {
-			records = await app.callExtensionHook(
-				methodName,
-				table,
-				records,
+			const hook = app.getExtensionHook(methodName, table);
+
+			result = await hook(result, {
+				result,
 				manager,
-				{ id: tokenPayload.accountId, username: tokenPayload.username },
-			);
+				account: {
+					id: tokenPayload.accountId,
+					username: tokenPayload.username,
+				},
+			});
 		}
 
-		return records;
+		return result;
 	}
 }

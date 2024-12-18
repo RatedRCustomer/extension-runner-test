@@ -7,8 +7,6 @@ import {
 	JOB_HOOK_METADATA_KEY,
 	JOB_METADATA_KEY,
 	MethodTypeEnum,
-	QueryManager,
-	TAccount,
 } from '@suppa/sdk';
 import { DiscoveryService, NestFactory } from '@nestjs/core';
 import fs from 'fs';
@@ -17,6 +15,7 @@ import {
 	PATH_METADATA,
 	ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
+import { NotFoundException } from '@nestjs/common';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'ALL'] as const;
 
@@ -69,74 +68,98 @@ export class VirtualMachine {
 		return instance;
 	}
 
-	runJobHooks(jobName: string, manager: any): Promise<void> {
-		const { jobs } = this.sandbox;
-		const methodSandbox = {
-			job: jobs.find(({ metadata }) => metadata.name === jobName),
-			console,
-			params: { manager },
+	getJobHook(jobName: string) {
+		const job = this.sandbox.jobs.find(
+			({ metadata }) => metadata.name === jobName,
+		);
+
+		if (!job) throw new NotFoundException(`Job "${jobName}" not found.`);
+
+		const { instance, hook } = job;
+
+		return async (request: any): Promise<void> => {
+			const methodSandbox = {
+				instance,
+				methodName: hook.methodName,
+				args: this.extractArguments(request, hook.propertyMetadata),
+			};
+
+			const script = new Script(`
+				instance[methodName](...args)
+    		`);
+
+			const methodContext = createContext(methodSandbox);
+
+			void script.runInNewContext(methodContext, { displayErrors: true });
 		};
-
-		const script = new Script(`
-        	function method() {
-        		job.hooks.forEach(hook => {
-        			job.instance[hook](params.manager)
-        		})
-        	}
-        	
-        	method();
-    	`);
-
-		const methodContext = createContext(methodSandbox);
-
-		return script.runInContext(methodContext, { displayErrors: true });
 	}
 
-	async callExtensionHook<T>(
-		hook: HookTypeEnum,
-		table: string,
-		result: T,
-		manager: QueryManager,
-		account: TAccount,
-	): Promise<T> {
-		const { extensions } = this.sandbox;
-		const methodSandbox = {
-			extensions,
-			console,
-			hook,
-			params: { result, manager, account, table },
-		};
+	getExtensionHook(hookName: HookTypeEnum, table: string): any | any[] {
+		const extensions: {
+			instance: any;
+			methodName: string;
+			propertyMetadata: any;
+		}[] = [];
 
-		const script = new Script(`
-        	async function method() {
-        		let data = params.result;
-        		
-        		for (const { instance, hooks, metadata } of extensions) {
-        			if (metadata.table !== params.table) continue;
+		for (const ext of this.sandbox.extensions) {
+			if (ext.metadata.table !== table) continue;
+
+			const method = ext[hookName];
+
+			if (method)
+				extensions.push({
+					instance: ext.instance,
+					methodName: method.methodName,
+					propertyMetadata: method.propertyMetadata,
+				});
+		}
+
+		return async (queryOrResult: any | any[], request: any) => {
+			const initialResult = hookName.startsWith('Before')
+				? (request['query'] = queryOrResult)
+				: (request['result'] = queryOrResult);
+
+			if (!extensions.length) return initialResult;
+
+			const methodSandbox = {
+				extensions: extensions.map(
+					({ instance, methodName, propertyMetadata }) => ({
+						instance,
+						methodName,
+						args: this.extractArguments(request, propertyMetadata),
+					}),
+				),
+				initialResult,
+			};
+
+			const script = new Script(`
+				const method = async () => {
+        			let result = initialResult;
         			
-        			const hookNames = hooks[hook] || [];
-        			
-        			for (const methodName of hookNames) {
-        				data = await instance[methodName](data, params.manager, params.account);
+        			for (const { instance, methodName, args } of extensions) {
+						const res = await instance[methodName](...args);
+						result = res || result;
         			}
+        			
+        			return result;
         		}
-        		
-        		return data;
-        	}
         	
-        	method();
-    	`);
+        		method();
+    		`);
 
-		const methodContext = createContext(methodSandbox);
+			const methodContext = createContext(methodSandbox);
 
-		return script.runInNewContext(methodContext, { displayErrors: true });
+			return script.runInNewContext(methodContext, {
+				displayErrors: true,
+			});
+		};
 	}
 
 	getControllerHook(method: MethodTypeEnum, path: string) {
-		return async (request: any) => {
-			const controller = this.sandbox.controllers[path];
-			const { methodName, propertyMetadata } = controller[method];
+		const controller = this.sandbox.controllers[path];
+		const { methodName, propertyMetadata } = controller[method];
 
+		return async (request: any) => {
 			const methodSandbox = {
 				args: this.extractArguments(request, propertyMetadata),
 				instance: controller.instance,
@@ -149,7 +172,7 @@ export class VirtualMachine {
 
 			const methodContext = createContext(methodSandbox);
 
-			return script.runInContext(methodContext, {
+			return script.runInNewContext(methodContext, {
 				displayErrors: true,
 			});
 		};
@@ -200,6 +223,9 @@ export class VirtualMachine {
 				case 10: // @Manager()
 					args[index] = req.manager;
 					break;
+				case 12: // @Result() - extension
+					args[index] = req.result;
+					break;
 				default:
 					args[index] = undefined;
 			}
@@ -227,49 +253,89 @@ export class VirtualMachine {
 	}
 
 	private static get initialVMCode(): string {
-		return `
-			const getExtensions = (providers) => {
-				const result = {
-					extensions: [],
-					jobs: []
-				}
+		return `			
+			const getExtensions = (nestProviders) => {				
+				const extensions = []
 	
-				for (const { metatype, instance } of providers) {
-				  if (!metatype) continue;
-				  
-					const jobMetadata = Reflect.getMetadata(JOB_METADATA_KEY, metatype);
+				for (const { metatype, instance } of nestProviders) {
+					if (!metatype) continue;
+					
 					const extensionMetadata = Reflect.getMetadata(EXTENSION_METADATA_KEY, metatype);
 					
-					if (jobMetadata) {
-						const hooks = Reflect.getMetadata(JOB_HOOK_METADATA_KEY, metatype);
-					
-					   result.jobs.push({
-					   		instance,
-					   		metadata: jobMetadata,
-					   		hooks
-					   });
+					if (!extensionMetadata) continue;
+				
+					const prototype = metatype.prototype
+				    const methodNames = Object.getOwnPropertyNames(prototype)
+				
+					const extension = {
+						instance,
+						metadata: extensionMetadata
 					}
+				
+				    methodNames.forEach((methodName) => {
+						if (methodName === 'constructor') return;
+						
+						const methodHandler = prototype[methodName];
+						const hookType = Reflect.getMetadata(HOOK_METADATA_KEY, methodHandler);
+						const propertyMetadata = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) || {};
+						
+						if (hookType) {
+							extension[hookType] ??= {
+								methodName,
+				  				propertyMetadata
+							}
+						}
+				    });
 					
-					if (extensionMetadata) {
-						const hooks = Reflect.getMetadata(HOOK_METADATA_KEY, metatype);
-					
-						result.extensions.push({
-							instance,
-							metadata: extensionMetadata,
-							hooks
-						});
-					}
+					extensions.push(extension);
 				}
 				
-				result.extensions.sort(
+				return extensions.sort(
 					(a, b) => (b.metadata.priority || 0) - (a.metadata.priority || 0),
-				);
+				); 
+			}
+			
+			const getJobs = (nestProviders) => {				
+				const jobs = []
+	
+				for (const { metatype, instance } of nestProviders) {
+					if (!metatype) continue;
+					
+					const jobMetadata = Reflect.getMetadata(JOB_METADATA_KEY, metatype);
+					
+					if (!jobMetadata) continue;
 				
-				return result;
+					const prototype = metatype.prototype
+				    const methodNames = Object.getOwnPropertyNames(prototype)
+				
+					const job = {
+						instance,
+						metadata: jobMetadata
+					}
+				
+				    methodNames.forEach((methodName) => {
+						if (methodName === 'constructor') return;
+						
+						const methodHandler = prototype[methodName];
+						const isJob = Reflect.getMetadata(JOB_HOOK_METADATA_KEY, methodHandler) || '';
+						const propertyMetadata = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) || {};
+						
+						if (isJob) {
+							job['hook'] ??= {
+								methodName,
+				  				propertyMetadata
+							}
+						}
+				    });
+					
+					jobs.push(job);
+				}
+				
+				return jobs;
 			}
 
 			const getControllers = (nestControllers) => {
-				const regControllers = {}
+				const controllers = {}
 	
 				for (const { metatype, instance } of nestControllers) {
 					if (!metatype) continue;
@@ -283,23 +349,24 @@ export class VirtualMachine {
 						
 						const methodHandler = prototype[methodName];
 						const httpMethodIndex = Reflect.getMetadata(METHOD_METADATA, methodHandler);
+						
 						const path = Reflect.getMetadata(PATH_METADATA, methodHandler) || '';
-						const propertyMetadata = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName);
+						const propertyMetadata = Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, methodName) || {};
 						
 						if (typeof httpMethodIndex === 'number') {
 							const metaPath = controllerPath + path;
 					
-							regControllers[metaPath] ??= {
+							controllers[metaPath] ??= {
 								instance
 				  			};
-				  			regControllers[metaPath][HTTP_METHODS[httpMethodIndex]] = {
+				  			controllers[metaPath][HTTP_METHODS[httpMethodIndex]] = {
 				  				methodName,
 				  				propertyMetadata
 				  			};
 						}
 				    });
 					
-					return regControllers;
+					return controllers;
 				}
 			}
 			
@@ -311,11 +378,9 @@ export class VirtualMachine {
 				const providers = discoveryService.getProviders();
 				const nestControllers = discoveryService.getControllers();
 				
-				const services = getExtensions(providers)
-
-				jobs = services.jobs
-				extensions = services.extensions
 				controllers = getControllers(nestControllers)
+				extensions = getExtensions(providers)
+				jobs = getJobs(providers)
 			}
 			
 			bootstrap()
@@ -333,7 +398,14 @@ interface Sandbox {
 			instance: any;
 		}
 	>;
-	extensions: { instance: any; metadata: any; hooks: any }[];
-	jobs: { instance: any; metadata: any; hooks: any }[];
+	extensions: (Record<
+		HookTypeEnum,
+		{ methodName: string; propertyMetadata: any }
+	> & { instance: any; metadata: any })[];
+	jobs: {
+		instance: any;
+		metadata: any;
+		hook: { methodName: string; propertyMetadata: any };
+	}[];
 	[key: string]: any;
 }

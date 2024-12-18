@@ -48,8 +48,8 @@ importers:
         specifier: ^1.13.4
         version: 1.13.4
       '@suppa/sdk':
-        specifier: v1.10.0
-        version: 1.10.0(class-transformer@0.5.1)(class-validator@0.14.1)(rxjs@7.8.1)
+        specifier: file:../sdk
+        version: file:../sdk(class-transformer@0.5.1)(class-validator@0.14.1)(rxjs@7.8.1)
       '@swc/helpers':
         specifier: ^0.5.15
         version: 0.5.15
@@ -949,8 +949,8 @@ packages:
     resolution: {integrity: sha1-tkHuBObL1PyTbk7aegQqcyAmBPs=, tarball: https://git.modern-expo.com/api/v4/projects/106/packages/npm/@suppa/proto-definitions/-/@suppa/proto-definitions-1.6.0.tgz}
     engines: {node: '>=20', pnpm: '>=9'}
 
-  '@suppa/sdk@1.10.0':
-    resolution: {integrity: sha1-+7ifgaborLpyUG4NkDBtYvPcJJw=, tarball: https://git.modern-expo.com/api/v4/projects/114/packages/npm/@suppa/sdk/-/@suppa/sdk-1.10.0.tgz}
+  '@suppa/sdk@file:../sdk':
+    resolution: {directory: ../sdk, type: directory}
     engines: {node: '>=20', pnpm: '>=9'}
 
   '@swc/cli@0.5.2':
@@ -4180,7 +4180,7 @@ snapshots:
       rxjs: 7.8.1
       typescript: 5.7.2
 
-  '@suppa/sdk@1.10.0(class-transformer@0.5.1)(class-validator@0.14.1)(rxjs@7.8.1)':
+  '@suppa/sdk@file:../sdk(class-transformer@0.5.1)(class-validator@0.14.1)(rxjs@7.8.1)':
     dependencies:
       '@grpc/grpc-js': 1.12.2
       '@nestjs/common': 10.4.15(class-transformer@0.5.1)(class-validator@0.14.1)(reflect-metadata@0.2.2)(rxjs@7.8.1)

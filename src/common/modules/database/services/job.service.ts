@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JobEntity } from '../entities';
-import { DeepPartial, Repository, UpdateResult } from 'typeorm';
+import { DeepPartial, IsNull, Repository, UpdateResult } from 'typeorm';
 
 @Injectable()
 export class JobService {
@@ -13,7 +13,7 @@ export class JobService {
 	public async getNotDeletedJobs(): Promise<JobEntity[]> {
 		return this.appRepository.find({
 			where: {
-				deletedAt: undefined,
+				deletedAt: IsNull(),
 			},
 		});
 	}
@@ -23,7 +23,7 @@ export class JobService {
 			relations: ['app'],
 			where: {
 				enabled: true,
-				deletedAt: undefined,
+				deletedAt: IsNull(),
 			},
 		});
 	}
@@ -37,25 +37,30 @@ export class JobService {
 		});
 	}
 
+	public async getJobByNameOrError(name: string): Promise<JobEntity> {
+		const job = await this.getJobByName(name);
+
+		if (!job) throw new BadRequestException(`Job "${name}" does not exist`);
+
+		return job;
+	}
+
 	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		const currentJob = await this.getJobByName(job.name!);
+		const currentJob = await this.getJobByNameOrError(job.name!);
 
-		if (!currentJob)
-			throw new BadRequestException(`Job "${job.name}" does not exist`);
+		const savedJob = await this.appRepository.save({
+			id: currentJob.id,
+			...job,
+		});
 
-		return this.appRepository
-			.save({
-				id: currentJob.id,
-				...job,
-			})
-			.then((data) => ({
-				...data,
-				app: currentJob.app,
-				enabled:
-					data.enabled === undefined
-						? currentJob.enabled
-						: data.enabled,
-			}));
+		return {
+			...savedJob,
+			app: currentJob.app,
+			enabled:
+				savedJob.enabled === undefined
+					? currentJob.enabled
+					: savedJob.enabled,
+		};
 	}
 
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
@@ -64,7 +69,7 @@ export class JobService {
 
 		const result = await this.appRepository.save(entity);
 
-		return this.getJobByName(result.name) as Promise<JobEntity>;
+		return this.getJobByNameOrError(result.name);
 	}
 
 	public async removeJobByName(name: string): Promise<UpdateResult> {
