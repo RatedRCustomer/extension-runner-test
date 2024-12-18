@@ -75,11 +75,7 @@ export class RepositoryService {
 			format: 'cjs',
 			outfile: outFile,
 			external,
-			plugins: [
-				esbuildDecorators({
-					tsconfig: TSCONFIG_PATH,
-				}),
-			],
+			plugins: [esbuildDecorators()],
 			metafile: true,
 			minify: true,
 		});
