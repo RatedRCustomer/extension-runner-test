@@ -39,34 +39,18 @@ export class RepositoryService {
 			...Object.keys(devDependencies || {}),
 		];
 		const outFile = join(localDir, 'dist/index.js');
-		// const swcrcPath = join(localDir, '.swcrc');
-		//
-		// const swcOptions = {
-		// 	jsc: {
-		// 		target: 'esnext',
-		// 		externalHelpers: true,
-		// 		parser: {
-		// 			syntax: 'typescript',
-		// 			decorators: true,
-		// 		},
-		// 		transform: {
-		// 			decoratorMetadata: true,
-		// 		},
-		// 	},
-		// 	module: {
-		// 		type: 'commonjs',
-		// 	},
-		// 	sourceMaps: true,
-		// };
-		//
-		// fs.writeFileSync(swcrcPath, JSON.stringify(swcOptions, null, 2));
-
-		// spawnSync('npx', ['swc', 'src', '-d', 'dist'], {
-		// 	stdio: 'inherit',
-		// 	cwd: localDir,
-		// });
 
 		const start = performance.now();
+
+		await new Promise<void>((resolve, reject) =>
+			fs.copyFile(
+				TSCONFIG_PATH,
+				join(localDir, 'tsconfig.json'),
+				(err) => {
+					err ? reject(err) : resolve();
+				},
+			),
+		);
 
 		const data = await esbuild.build({
 			entryPoints: [join(localDir, 'src/index.ts')],
@@ -77,8 +61,8 @@ export class RepositoryService {
 			external,
 			plugins: [
 				esbuildDecorators({
-					tsconfig: TSCONFIG_PATH,
-					cwd: process.cwd(),
+					tsconfig: 'tsconfig.json',
+					cwd: localDir,
 				}),
 			],
 			metafile: true,

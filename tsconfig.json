@@ -23,5 +23,5 @@
 			"addon": ["./build/Release/addon"]
 		},
 	},
-	"include": ["./src/**/*"]
+	"include": ["src/**/*"]
 }
