@@ -15,46 +15,50 @@ import { REDIS_KEY } from '../../database/types';
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
 	constructor(
-		private readonly jobService: JobService,
 		private readonly appRunnerService: AppRunnerService,
-		private readonly lock: RedisLockService,
 		private readonly redisService: RedisService,
+		private readonly jobService: JobService,
+		private readonly lock: RedisLockService,
 	) {}
 
 	public async onApplicationBootstrap(): Promise<void> {
-		this.jobService.getAllActiveJobs().then((jobs) => {
-			jobs.forEach((job) => {
-				this.scheduleJob(job);
-			});
+		const jobs = await this.jobService.getAllActiveJobs();
+
+		jobs.forEach((job) => {
+			this.scheduleJob(job);
 		});
 	}
 
 	public async getJobs(): Promise<JobExtended[]> {
-		return this.jobService.getNotDeletedJobs().then((jobs) =>
-			Promise.all(
-				jobs.map(async (job) => {
-					const lastStart = await this.redisService.hGet(
-						REDIS_KEY.JOBS_LAST_START,
-						job.name,
-					);
-					return {
-						...job,
-						lastStart: lastStart ?? undefined,
-					};
-				}),
-			),
+		const jobs = await this.jobService.getNotDeletedJobs();
+
+		return Promise.all(
+			jobs.map(async (job) => {
+				const lastStart = await this.redisService.hGet(
+					REDIS_KEY.JOBS_LAST_START,
+					job.name,
+				);
+
+				return {
+					...job,
+					lastStart: lastStart ?? undefined,
+				};
+			}),
 		);
 	}
 
 	public async forceExecuteJob(jobName: string): Promise<void> {
-		const job = await this.jobService.getJobByName(jobName);
-		if (job) this.runJob(job);
+		const job = await this.jobService.getJobByNameOrError(jobName);
+
+		this.runJob(job);
 	}
 
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		const createdJob = await this.jobService.createJob(entity);
-		this.scheduleJob(createdJob);
-		return createdJob;
+		const job = await this.jobService.createJob(entity);
+
+		this.scheduleJob(job);
+
+		return job;
 	}
 
 	public async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
@@ -87,47 +91,55 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	private runJob(job: JobEntity): void {
-		const { app } = job;
-		const manager = new QueryManager(this.appRunnerService.grpcClient, {
-			schema: app.schema,
-		});
+		const { app, name } = job;
 
-		const vm = this.appRunnerService.getVMByTenantIdAndAppName(
+		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
 			app.tenantId,
 			app.name,
 		);
 
-		vm?.runJobHooks(job.name, manager);
+		const hook = vm.getJobHook(name);
+		const manager = new QueryManager(this.appRunnerService.grpcClient, {
+			schema: app.schema,
+		});
+
+		void hook({ manager });
 	}
 
-	private async scheduleJob(job: JobEntity): Promise<void> {
-		const { app } = job;
+	private scheduleJob(job: JobEntity): void {
+		const { app, name, interval } = job;
+
+		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
+			app.tenantId,
+			app.name,
+		);
 		const manager = new QueryManager(this.appRunnerService.grpcClient, {
 			schema: app.schema,
 		});
 
-		const vm = this.appRunnerService.getVMByTenantIdAndAppName(
-			app.tenantId,
-			app.name,
-		);
-
-		schedule.scheduleJob(job.name, job.interval, async () => {
+		schedule.scheduleJob(name, interval, async () => {
 			const date = new Date();
-			const duration = this.getLockTimeout(date.getTime(), job.name);
-			await this.lock.lock(job.name, duration, () => {
-				Logger.log(`Run job ${job.name}`);
+			const duration = this.getLockTimeout(date.getTime(), name);
+
+			await this.lock.lock(name, duration, () => {
+				Logger.log(`Run job: "${name}"`, JobRunnerService.name);
+
 				this.redisService.hSet(
 					REDIS_KEY.JOBS_LAST_START,
-					job.name,
+					name,
 					date.toISOString(),
 				);
-				vm?.runJobHooks(job.name, manager);
+
+				const hook = vm.getJobHook(name);
+
+				void hook({ manager });
 			});
 		});
 	}
 
 	private rescheduleJob(job: JobEntity): void {
 		const rescheduledJob = schedule.scheduledJobs[job.name];
+
 		schedule.rescheduleJob(rescheduledJob, job.interval);
 	}
 
@@ -136,9 +148,8 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	private getLockTimeout(startTime: number, jobName: string): number {
-		return (
-			schedule.scheduledJobs[jobName].nextInvocation().getTime() -
-			startTime
-		);
+		const jobInvocation = schedule.scheduledJobs[jobName].nextInvocation();
+
+		return jobInvocation.getTime() - startTime;
 	}
 }

@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+	Injectable,
+	Logger,
+	NotFoundException,
+	OnModuleInit,
+} from '@nestjs/common';
 import { AppEntity, AppService } from '../../database';
 import { join, resolve } from 'path';
 import { RepositoryService } from '../../git';
@@ -60,13 +65,22 @@ export class AppRunnerService implements OnModuleInit {
 		return this.appVMs[tenantId] || [];
 	}
 
-	getVMByTenantIdAndAppName(
+	getVMByTenantIdAndNameOrError(
 		tenantId: number,
 		appName: string,
-	): VirtualMachine | undefined {
-		return this.getVMByTenantId(tenantId).find(
+	): VirtualMachine {
+		const vm = this.getVMByTenantId(tenantId).find(
 			({ name }) => name === appName,
 		);
+
+		if (!vm)
+			throw new NotFoundException({
+				message: 'Virtual Machine not found.',
+				tenantId,
+				appName,
+			});
+
+		return vm;
 	}
 
 	async createApp(entity: DeepPartial<AppEntity>): Promise<AppEntity> {
