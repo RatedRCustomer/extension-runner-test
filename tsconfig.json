@@ -22,5 +22,6 @@
 		"paths": {
 			"addon": ["./build/Release/addon"]
 		},
-	}
+	},
+	"include": ["src/**/*"]
 }
