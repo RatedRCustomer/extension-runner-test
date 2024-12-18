@@ -31,7 +31,7 @@ RUN apk update && apk add git
 
 WORKDIR ./app
 
-COPY tsconfig.json tsconfig.build.json ./
+COPY tsconfig.json ./
 COPY --from=builder /app/dist ./dist
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=dependencies /app/pnpm-lock.yaml /app/package.json ./
