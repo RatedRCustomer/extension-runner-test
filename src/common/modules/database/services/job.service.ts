@@ -12,6 +12,12 @@ export class JobService {
 
 	public async getNotRemovedJobs(): Promise<JobEntity[]> {
 		return this.appRepository.find({
+			relations: ['app'],
+			select: {
+				app: {
+					id: true,
+				},
+			},
 			where: {
 				deletedAt: IsNull(),
 			},

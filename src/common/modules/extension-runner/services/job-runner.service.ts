@@ -54,7 +54,9 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
 		const job = await this.jobService.createJob(entity);
 
-		this.scheduleJob(job);
+		if (job.enabled) {
+			this.scheduleJob(job);
+		}
 
 		return job;
 	}

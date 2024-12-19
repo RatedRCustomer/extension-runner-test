@@ -22,19 +22,8 @@ export class JobEntity {
 	@Column()
 	interval: string;
 
-	@ManyToOne(
-		() => AppEntity,
-		(app) => ({
-			name: app.name,
-			schema: app.schema,
-			tenantId: app.tenantId,
-		}),
-	)
-	@JoinColumn({ name: 'app_id' })
+	@ManyToOne(() => AppEntity, (app) => app.id)
 	app: AppEntity;
-
-	@Column()
-	appId: number;
 
 	@Column()
 	enabled: boolean;
