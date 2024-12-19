@@ -1,7 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import {
-	IForceExecuteJobReq, IGetJobsRes,
+	IForceExecuteJobReq,
+	IGetJobsRes,
 	IRegisterJobReq,
 	IRegisterJobRes,
 	IRemoveJobReq,
@@ -25,7 +26,7 @@ export class JobController {
 
 	@GrpcMethod(SERVICE, 'ForceExecuteJob')
 	async forceExecuteJob(data: IForceExecuteJobReq): Promise<Empty> {
-		void this.jobRunnerService.forceExecuteJob(data.name);
+		void this.jobRunnerService.forceExecuteJob(data.id);
 		return new Empty();
 	}
 
@@ -41,7 +42,7 @@ export class JobController {
 
 	@GrpcMethod(SERVICE, 'RemoveJob')
 	async removeJob(data: IRemoveJobReq): Promise<Empty> {
-		await this.jobRunnerService.removeJobByName(data.name);
+		await this.jobRunnerService.removeJobById(data.id);
 		return new Empty();
 	}
 }

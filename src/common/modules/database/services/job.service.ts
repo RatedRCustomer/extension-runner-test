@@ -21,6 +21,13 @@ export class JobService {
 	public async getAllActiveJobs(): Promise<JobEntity[]> {
 		return this.appRepository.find({
 			relations: ['app'],
+			select: {
+				app: {
+					name: true,
+					tenantId: true,
+					schema: true,
+				},
+			},
 			where: {
 				enabled: true,
 				deletedAt: IsNull(),
@@ -28,51 +35,38 @@ export class JobService {
 		});
 	}
 
-	public async getJobByName(name: string): Promise<JobEntity | null> {
-		return this.appRepository.findOne({
+	public async getJobById(jobId: number): Promise<JobEntity> {
+		const job = await this.appRepository.findOne({
 			relations: ['app'],
+			select: {
+				app: {
+					name: true,
+					tenantId: true,
+					schema: true,
+				},
+			},
 			where: {
-				name,
+				id: jobId,
 			},
 		});
-	}
 
-	public async getJobByNameOrError(name: string): Promise<JobEntity> {
-		const job = await this.getJobByName(name);
-
-		if (!job) throw new BadRequestException(`Job "${name}" does not exist`);
+		if (!job)
+			throw new BadRequestException(`Job "${jobId}" does not exist`);
 
 		return job;
 	}
 
 	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		const currentJob = await this.getJobByNameOrError(job.name!);
-
-		const savedJob = await this.appRepository.save({
-			id: currentJob.id,
-			...job,
-		});
-
-		return {
-			...savedJob,
-			app: currentJob.app,
-			enabled:
-				savedJob.enabled === undefined
-					? currentJob.enabled
-					: savedJob.enabled,
-		};
+		return this.appRepository.save(job);
 	}
 
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		if (await this.appRepository.existsBy({ name: entity.name }))
-			throw new BadRequestException(`Job "${entity.name}" already exist`);
-
 		const result = await this.appRepository.save(entity);
 
-		return this.getJobByNameOrError(result.name);
+		return this.getJobById(result.id);
 	}
 
-	public async removeJobByName(name: string): Promise<UpdateResult> {
-		return this.appRepository.softDelete({ name });
+	public async removeJobById(jobId: number): Promise<UpdateResult> {
+		return this.appRepository.softDelete({ id: jobId });
 	}
 }

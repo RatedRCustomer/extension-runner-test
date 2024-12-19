@@ -12,7 +12,6 @@ import {
 import { AppEntity } from './app.entity';
 
 @Entity('jobs')
-@Index(['name'], { unique: true, where: '"deleted_at" IS NULL' })
 export class JobEntity {
 	@PrimaryGeneratedColumn()
 	id: number;
@@ -23,7 +22,14 @@ export class JobEntity {
 	@Column()
 	interval: string;
 
-	@ManyToOne(() => AppEntity, (app) => app)
+	@ManyToOne(
+		() => AppEntity,
+		(app) => ({
+			name: app.name,
+			schema: app.schema,
+			tenantId: app.tenantId,
+		}),
+	)
 	@JoinColumn({ name: 'app_id' })
 	app: AppEntity;
 
