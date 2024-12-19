@@ -28,7 +28,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	public async getJobs(): Promise<JobExtended[]> {
-		const jobs = await this.jobService.getNotDeletedJobs();
+		const jobs = await this.jobService.getNotRemovedJobs();
 
 		return Promise.all(
 			jobs.map(async (job) => {

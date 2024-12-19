@@ -10,7 +10,7 @@ export class JobService {
 		private readonly appRepository: Repository<JobEntity>,
 	) {}
 
-	public async getNotDeletedJobs(): Promise<JobEntity[]> {
+	public async getNotRemovedJobs(): Promise<JobEntity[]> {
 		return this.appRepository.find({
 			where: {
 				deletedAt: IsNull(),
