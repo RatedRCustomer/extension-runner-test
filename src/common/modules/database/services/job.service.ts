@@ -7,11 +7,11 @@ import { DeepPartial, IsNull, Repository, UpdateResult } from 'typeorm';
 export class JobService {
 	constructor(
 		@InjectRepository(JobEntity)
-		private readonly appRepository: Repository<JobEntity>,
+		private readonly jobRepository: Repository<JobEntity>,
 	) {}
 
 	public async getNotRemovedJobs(): Promise<JobEntity[]> {
-		return this.appRepository.find({
+		return this.jobRepository.find({
 			relations: ['app'],
 			select: {
 				app: {
@@ -25,7 +25,7 @@ export class JobService {
 	}
 
 	public async getAllActiveJobs(): Promise<JobEntity[]> {
-		return this.appRepository.find({
+		return this.jobRepository.find({
 			relations: ['app'],
 			select: {
 				app: {
@@ -41,8 +41,8 @@ export class JobService {
 		});
 	}
 
-	public async getJobById(jobId: number): Promise<JobEntity> {
-		const job = await this.appRepository.findOne({
+	public async getJobById(jobId: number): Promise<JobEntity | null> {
+		return this.jobRepository.findOne({
 			relations: ['app'],
 			select: {
 				app: {
@@ -55,6 +55,10 @@ export class JobService {
 				id: jobId,
 			},
 		});
+	}
+
+	public async getJobByIdOrError(jobId: number): Promise<JobEntity> {
+		const job = await this.getJobById(jobId);
 
 		if (!job)
 			throw new BadRequestException(`Job "${jobId}" does not exist`);
@@ -63,16 +67,16 @@ export class JobService {
 	}
 
 	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		return this.appRepository.save(job);
+		return this.jobRepository.save(job);
 	}
 
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		const result = await this.appRepository.save(entity);
+		const result = await this.jobRepository.save(entity);
 
-		return this.getJobById(result.id);
+		return this.getJobByIdOrError(result.id);
 	}
 
 	public async removeJobById(jobId: number): Promise<UpdateResult> {
-		return this.appRepository.softDelete({ id: jobId });
+		return this.jobRepository.softDelete({ id: jobId });
 	}
 }

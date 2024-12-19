@@ -46,7 +46,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	public async forceExecuteJob(jobId: number): Promise<void> {
-		const job = await this.jobService.getJobById(jobId);
+		const job = await this.jobService.getJobByIdOrError(jobId);
 
 		this.runJob(job);
 	}
@@ -68,7 +68,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 		const uniqJobName = getJobUniqName(result.id);
 		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
-		const updatedJob = await this.jobService.getJobById(result.id);
+		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
 
 		if (updatedJob.enabled) {
 			if (isJobAlreadyScheduled) {
