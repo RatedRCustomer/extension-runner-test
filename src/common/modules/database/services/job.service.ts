@@ -7,11 +7,17 @@ import { DeepPartial, IsNull, Repository, UpdateResult } from 'typeorm';
 export class JobService {
 	constructor(
 		@InjectRepository(JobEntity)
-		private readonly appRepository: Repository<JobEntity>,
+		private readonly jobRepository: Repository<JobEntity>,
 	) {}
 
-	public async getNotDeletedJobs(): Promise<JobEntity[]> {
-		return this.appRepository.find({
+	public async getNotRemovedJobs(): Promise<JobEntity[]> {
+		return this.jobRepository.find({
+			relations: ['app'],
+			select: {
+				app: {
+					id: true,
+				},
+			},
 			where: {
 				deletedAt: IsNull(),
 			},
@@ -19,8 +25,15 @@ export class JobService {
 	}
 
 	public async getAllActiveJobs(): Promise<JobEntity[]> {
-		return this.appRepository.find({
+		return this.jobRepository.find({
 			relations: ['app'],
+			select: {
+				app: {
+					name: true,
+					tenantId: true,
+					schema: true,
+				},
+			},
 			where: {
 				enabled: true,
 				deletedAt: IsNull(),
@@ -28,51 +41,42 @@ export class JobService {
 		});
 	}
 
-	public async getJobByName(name: string): Promise<JobEntity | null> {
-		return this.appRepository.findOne({
+	public async getJobById(jobId: number): Promise<JobEntity | null> {
+		return this.jobRepository.findOne({
 			relations: ['app'],
+			select: {
+				app: {
+					name: true,
+					tenantId: true,
+					schema: true,
+				},
+			},
 			where: {
-				name,
+				id: jobId,
 			},
 		});
 	}
 
-	public async getJobByNameOrError(name: string): Promise<JobEntity> {
-		const job = await this.getJobByName(name);
+	public async getJobByIdOrError(jobId: number): Promise<JobEntity> {
+		const job = await this.getJobById(jobId);
 
-		if (!job) throw new BadRequestException(`Job "${name}" does not exist`);
+		if (!job)
+			throw new BadRequestException(`Job "${jobId}" does not exist`);
 
 		return job;
 	}
 
 	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		const currentJob = await this.getJobByNameOrError(job.name!);
-
-		const savedJob = await this.appRepository.save({
-			id: currentJob.id,
-			...job,
-		});
-
-		return {
-			...savedJob,
-			app: currentJob.app,
-			enabled:
-				savedJob.enabled === undefined
-					? currentJob.enabled
-					: savedJob.enabled,
-		};
+		return this.jobRepository.save(job);
 	}
 
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		if (await this.appRepository.existsBy({ name: entity.name }))
-			throw new BadRequestException(`Job "${entity.name}" already exist`);
+		const result = await this.jobRepository.save(entity);
 
-		const result = await this.appRepository.save(entity);
-
-		return this.getJobByNameOrError(result.name);
+		return this.getJobByIdOrError(result.id);
 	}
 
-	public async removeJobByName(name: string): Promise<UpdateResult> {
-		return this.appRepository.softDelete({ name });
+	public async removeJobById(jobId: number): Promise<UpdateResult> {
+		return this.jobRepository.softDelete({ id: jobId });
 	}
 }

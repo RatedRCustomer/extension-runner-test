@@ -24,19 +24,17 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	public async onApplicationBootstrap(): Promise<void> {
 		const jobs = await this.jobService.getAllActiveJobs();
 
-		jobs.forEach((job) => {
-			this.scheduleJob(job);
-		});
+		jobs.forEach((job) => this.scheduleJob(job));
 	}
 
 	public async getJobs(): Promise<JobExtended[]> {
-		const jobs = await this.jobService.getNotDeletedJobs();
+		const jobs = await this.jobService.getNotRemovedJobs();
 
 		return Promise.all(
 			jobs.map(async (job) => {
 				const lastStart = await this.redisService.hGet(
 					REDIS_KEY.JOBS_LAST_START,
-					job.name,
+					getJobUniqName(job.id),
 				);
 
 				return {
@@ -47,8 +45,8 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		);
 	}
 
-	public async forceExecuteJob(jobName: string): Promise<void> {
-		const job = await this.jobService.getJobByNameOrError(jobName);
+	public async forceExecuteJob(jobId: number): Promise<void> {
+		const job = await this.jobService.getJobByIdOrError(jobId);
 
 		this.runJob(job);
 	}
@@ -56,7 +54,9 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
 		const job = await this.jobService.createJob(entity);
 
-		this.scheduleJob(job);
+		if (job.enabled) {
+			this.scheduleJob(job);
+		}
 
 		return job;
 	}
@@ -66,23 +66,28 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 		if (!result.updatedAt) return result;
 
-		if (result.enabled) {
-			if (this.isJobScheduled(result.name)) {
-				this.rescheduleJob(result);
+		const uniqJobName = getJobUniqName(result.id);
+		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
+		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
+
+		if (updatedJob.enabled) {
+			if (isJobAlreadyScheduled) {
+				this.rescheduleJob(updatedJob);
 			} else {
-				this.scheduleJob(result);
+				this.scheduleJob(updatedJob);
 			}
-		} else {
-			this.cancelJob(result.name);
+		} else if (isJobAlreadyScheduled) {
+			this.cancelJob(uniqJobName);
 		}
 
 		return result;
 	}
 
-	public async removeJobByName(name: string): Promise<void> {
-		await this.jobService.removeJobByName(name);
-		if (this.isJobScheduled(name)) {
-			this.cancelJob(name);
+	public async removeJobById(jobId: number): Promise<void> {
+		await this.jobService.removeJobById(jobId);
+		const uniqJobName = getJobUniqName(jobId);
+		if (this.isJobScheduled(uniqJobName)) {
+			this.cancelJob(uniqJobName);
 		}
 	}
 
@@ -91,11 +96,20 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	private runJob(job: JobEntity): void {
-		const { app, name } = job;
+		const date = new Date();
+		const { app, name, id } = job;
+
+		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
 
 		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
 			app.tenantId,
 			app.name,
+		);
+
+		this.redisService.hSet(
+			REDIS_KEY.JOBS_LAST_START,
+			getJobUniqName(id),
+			date.toISOString(),
 		);
 
 		const hook = vm.getJobHook(name);
@@ -107,7 +121,8 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	private scheduleJob(job: JobEntity): void {
-		const { app, name, interval } = job;
+		const { app, id, interval, name } = job;
+		const jobUniqName = getJobUniqName(id);
 
 		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
 			app.tenantId,
@@ -117,16 +132,16 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			schema: app.schema,
 		});
 
-		schedule.scheduleJob(name, interval, async () => {
+		schedule.scheduleJob(jobUniqName, interval, async () => {
 			const date = new Date();
-			const duration = this.getLockTimeout(date.getTime(), name);
+			const duration = this.getLockTimeout(date.getTime(), jobUniqName);
 
-			await this.lock.lock(name, duration, () => {
-				Logger.log(`Run job: "${name}"`, JobRunnerService.name);
+			await this.lock.lock(jobUniqName, duration, () => {
+				Logger.log(`Run job: "${id}"`, JobRunnerService.name);
 
 				this.redisService.hSet(
 					REDIS_KEY.JOBS_LAST_START,
-					name,
+					jobUniqName,
 					date.toISOString(),
 				);
 
@@ -138,18 +153,26 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	}
 
 	private rescheduleJob(job: JobEntity): void {
-		const rescheduledJob = schedule.scheduledJobs[job.name];
+		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(job.id)];
 
 		schedule.rescheduleJob(rescheduledJob, job.interval);
 	}
 
-	private cancelJob(jobName: string): void {
-		schedule.scheduledJobs[jobName].cancel();
+	private cancelJob(scheduledJobName: string): void {
+		schedule.scheduledJobs[scheduledJobName].cancel();
 	}
 
-	private getLockTimeout(startTime: number, jobName: string): number {
-		const jobInvocation = schedule.scheduledJobs[jobName].nextInvocation();
+	private getLockTimeout(
+		startTime: number,
+		scheduledJobName: string,
+	): number {
+		const jobInvocation =
+			schedule.scheduledJobs[scheduledJobName].nextInvocation();
 
 		return jobInvocation.getTime() - startTime;
 	}
+}
+
+function getJobUniqName(jobId: number): string {
+	return `job-${jobId}`;
 }
