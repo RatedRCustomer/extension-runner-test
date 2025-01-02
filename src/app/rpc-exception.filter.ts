@@ -11,6 +11,8 @@ import { serverErrorToStatus } from '@grpc/grpc-js/build/src/server-call';
 @Catch(Error)
 export class RpcErrorFilter implements RpcExceptionFilter<RpcException> {
 	catch(exception: RpcException | Error, host: ArgumentsHost): any {
+		if (host.getType() !== 'rpc') throw exception;
+
 		const rpc = host.switchToRpc();
 		const metadata = rpc.getContext<Metadata>();
 		const data = rpc.getData();

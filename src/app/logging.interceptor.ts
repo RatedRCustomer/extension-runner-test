@@ -12,7 +12,7 @@ import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
 	intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-		if (isRabbitContext(context)) return next.handle();
+		if (context.getType() !== 'rpc') return next.handle();
 
 		const rpc = context.switchToRpc();
 		const metadata = rpc.getContext<Metadata>();

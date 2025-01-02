@@ -5,7 +5,8 @@ export const appConfig = {
 	name: env.APP_NAME,
 	secret: env.APP_SECRET || 'secret',
 	server: {
-		port: Number(env.SERVER_PORT || 2000),
+		httpPort: Number(env.HTTP_SERVER_PORT || 8091),
+		http2Port: Number(env.HTTP2_SERVER_PORT || 8090),
 	},
 	secretKey: env.APP_SECRET || 'secret',
 };
