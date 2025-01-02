@@ -28,13 +28,15 @@ export class VirtualMachine {
 	static async create(
 		name: string,
 		localUrl: string,
+		env?: Record<string, string>,
 	): Promise<VirtualMachine> {
 		const instance = new this();
 
 		const sandbox = {
 			require: this.safeRequire,
-			exports: {},
 			module: {},
+			exports: {},
+			process: { env: env || {} },
 			controllers: {},
 			extensions: [],
 			jobs: [],
@@ -377,6 +379,8 @@ export class VirtualMachine {
 				const discoveryService = app.get(DiscoveryService);
 				const providers = discoveryService.getProviders();
 				const nestControllers = discoveryService.getControllers();
+				
+				console.log('Env:', process.env);
 				
 				controllers = getControllers(nestControllers)
 				extensions = getExtensions(providers)

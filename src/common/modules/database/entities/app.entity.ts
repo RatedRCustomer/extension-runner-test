@@ -3,9 +3,12 @@ import {
 	CreateDateColumn,
 	DeleteDateColumn,
 	Entity,
+	OneToMany,
 	PrimaryGeneratedColumn,
 	UpdateDateColumn,
 } from 'typeorm';
+import { JobEntity } from './job.entity';
+import { EnvEntity } from './env.entity';
 
 @Entity('apps')
 export class AppEntity {
@@ -23,6 +26,12 @@ export class AppEntity {
 
 	@Column()
 	schema: string;
+
+	@OneToMany(() => JobEntity, (entity) => entity.app)
+	jobs: JobEntity[];
+
+	@OneToMany(() => EnvEntity, (entity) => entity.app)
+	envs: EnvEntity[];
 
 	@CreateDateColumn()
 	createdAt: Date;

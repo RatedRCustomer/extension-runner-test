@@ -14,28 +14,47 @@ export class AppService {
 		private readonly appRepository: Repository<AppEntity>,
 	) {}
 
-	async getAllApps(): Promise<AppEntity[]> {
-		return this.appRepository.find();
-	}
-
 	async *getAppsGen(step: number = 10): AsyncGenerator<AppEntity[]> {
 		const count = await this.appRepository.count();
 		let skip = 0;
 
 		while (skip < count) {
-			yield this.appRepository.find({ skip, take: step });
+			yield this.appRepository.find({
+				relations: ['envs'],
+				select: {
+					id: true,
+					name: true,
+					repositoryUrl: true,
+					tenantId: true,
+					envs: {
+						key: true,
+						value: true,
+						deletedAt: true,
+					},
+				},
+				skip,
+				take: step,
+			});
 			skip += step;
 		}
 	}
 
-	async getAppsByTenantId(tenantId: number): Promise<AppEntity[]> {
-		return this.appRepository.find({
-			where: { tenantId },
-		});
-	}
-
 	async getAppByName(name: string): Promise<AppEntity | null> {
-		return this.appRepository.findOneBy({ name });
+		return this.appRepository.findOne({
+			relations: ['envs'],
+			select: {
+				id: true,
+				name: true,
+				repositoryUrl: true,
+				tenantId: true,
+				envs: {
+					key: true,
+					value: true,
+					deletedAt: true,
+				},
+			},
+			where: { name },
+		});
 	}
 
 	async getAppByNameOrError(name: string): Promise<AppEntity> {

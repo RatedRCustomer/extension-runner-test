@@ -1,2 +1,2 @@
-export * from './extension-runner';
+export * from './app-runner';
 export * from './database';

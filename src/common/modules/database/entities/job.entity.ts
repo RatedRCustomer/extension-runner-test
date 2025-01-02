@@ -22,7 +22,7 @@ export class JobEntity {
 	@Column()
 	interval: string;
 
-	@ManyToOne(() => AppEntity, (app) => app.id)
+	@ManyToOne(() => AppEntity, (app) => app.jobs)
 	app: AppEntity;
 
 	@Column()
