@@ -19,8 +19,8 @@ export class EnvEntity {
 	@Column()
 	key: string;
 
-	@Column()
-	value: string;
+	@Column({ nullable: true })
+	value?: string;
 
 	@ManyToOne(() => AppEntity, (app) => app.envs)
 	app: AppEntity;

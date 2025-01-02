@@ -4,8 +4,8 @@ import {
 	ClientAppModule,
 	RepositoryModule,
 	RpcModule,
-	ExtensionRunnerModule,
 } from '../modules';
+import { ApplicationModule } from '../modules/application/application.module';
 
 @Module({
 	imports: [
@@ -13,7 +13,7 @@ import {
 		RepositoryModule,
 		ClientAppModule,
 		JobModule,
-		ExtensionRunnerModule,
+		ApplicationModule,
 	],
 })
 export class AppModule {}

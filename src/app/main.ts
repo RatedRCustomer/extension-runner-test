@@ -1,12 +1,7 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import {
-	MicroserviceOptions,
-	RpcException,
-	Transport,
-} from '@nestjs/microservices';
-import { RpcErrorFilter } from './rpc-exception.filter';
+import { Transport } from '@nestjs/microservices';
 import { ReflectionService } from '@grpc/reflection';
 import {
 	extensionRunnerDefinition,
@@ -19,6 +14,7 @@ import {
 	FastifyAdapter,
 	NestFastifyApplication,
 } from '@nestjs/platform-fastify';
+import { HttpExceptionFilter } from './http-exception.filter';
 
 process.on('uncaughtException', (err: Error) => {
 	Logger.error({ message: err.message, name: err.name }, err.stack);
@@ -47,7 +43,7 @@ const bootstrap = async (): Promise<void> => {
 
 	app.enableShutdownHooks();
 	app.useGlobalPipes(new ValidationPipe());
-	app.useGlobalFilters(new RpcErrorFilter());
+	app.useGlobalFilters(new HttpExceptionFilter());
 	app.useGlobalInterceptors(new LoggingInterceptor());
 
 	await app.startAllMicroservices();

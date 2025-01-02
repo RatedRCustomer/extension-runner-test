@@ -27,9 +27,9 @@ export class AppService {
 					repositoryUrl: true,
 					tenantId: true,
 					envs: {
+						id: true,
 						key: true,
 						value: true,
-						deletedAt: true,
 					},
 				},
 				skip,
@@ -48,9 +48,9 @@ export class AppService {
 				repositoryUrl: true,
 				tenantId: true,
 				envs: {
+					id: true,
 					key: true,
 					value: true,
-					deletedAt: true,
 				},
 			},
 			where: { name },

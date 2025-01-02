@@ -106,8 +106,8 @@ export class AppRunnerService implements OnModuleInit {
 			AppRunnerService.name,
 		);
 
-		const env = app.envs.reduce<Record<string, string>>((obj, item) => {
-			if (!item.deletedAt) obj[item.key] = item.value;
+		const env = app.envs.reduce((obj: any, item) => {
+			obj[item.key] = item.value;
 
 			return obj;
 		}, {});
