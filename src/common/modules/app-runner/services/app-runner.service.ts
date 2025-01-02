@@ -106,7 +106,13 @@ export class AppRunnerService implements OnModuleInit {
 			AppRunnerService.name,
 		);
 
-		return VirtualMachine.create(app.name, bundle.path);
+		const env = app.envs.reduce((obj: any, item) => {
+			obj[item.key] = item.value;
+
+			return obj;
+		}, {});
+
+		return VirtualMachine.create(app.name, bundle.path, env);
 	}
 
 	async reloadApp(appName: string) {

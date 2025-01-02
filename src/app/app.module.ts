@@ -5,8 +5,15 @@ import {
 	RepositoryModule,
 	RpcModule,
 } from '../modules';
+import { ApplicationModule } from '../modules/application/application.module';
 
 @Module({
-	imports: [RpcModule, RepositoryModule, ClientAppModule, JobModule],
+	imports: [
+		RpcModule,
+		RepositoryModule,
+		ClientAppModule,
+		JobModule,
+		ApplicationModule,
+	],
 })
 export class AppModule {}

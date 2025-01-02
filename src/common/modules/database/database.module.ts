@@ -6,6 +6,7 @@ import { entities } from './entities';
 import { DataSource } from 'typeorm';
 import {
 	AppService,
+	EnvService,
 	JobService,
 	RedisLockService,
 	RedisService,
@@ -25,8 +26,20 @@ import { RedisModule } from '@nestjs-modules/ioredis';
 			options: redisConfig,
 		}),
 	],
-	providers: [AppService, JobService, RedisLockService, RedisService],
-	exports: [AppService, JobService, RedisLockService, RedisService],
+	providers: [
+		AppService,
+		JobService,
+		RedisLockService,
+		RedisService,
+		EnvService,
+	],
+	exports: [
+		AppService,
+		JobService,
+		RedisLockService,
+		RedisService,
+		EnvService,
+	],
 })
 export class DatabaseModule implements OnModuleDestroy {
 	constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
