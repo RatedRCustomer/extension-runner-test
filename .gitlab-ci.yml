@@ -29,7 +29,7 @@ deploy:
   script:
     - docker stop $CONTAINER_NAME || true
     - docker rm $CONTAINER_NAME || true
-    - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 --env-file .env.sandbox --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
+    - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 p 8091:8091 --env-file .env.sandbox --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
   only:
     - develop
   tags:
