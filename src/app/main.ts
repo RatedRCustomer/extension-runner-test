@@ -46,8 +46,12 @@ const bootstrap = async (): Promise<void> => {
 	app.useGlobalFilters(new HttpExceptionFilter());
 	app.useGlobalInterceptors(new LoggingInterceptor());
 
+	const port = appConfig.server.httpPort;
+
 	await app.startAllMicroservices();
-	await app.listen(appConfig.server.httpPort);
+	await app.listen(port, '0.0.0.0');
+
+	Logger.log(`Server started on port ${port}`, 'NestFastifyApplication');
 };
 
 void bootstrap();
