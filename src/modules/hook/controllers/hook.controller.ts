@@ -12,7 +12,7 @@ import { ExtensionsService, THookName } from '../../../common';
 const SERVICE = 'HookService';
 
 @Controller()
-export class QueryHookController {
+export class HookController {
 	constructor(private readonly hookService: ExtensionsService) {}
 
 	@GrpcMethod(SERVICE, 'BeforeQuery')
