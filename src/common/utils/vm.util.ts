@@ -373,14 +373,17 @@ export class VirtualMachine {
 			}
 			
 			const bootstrap = async () => {
-				const app = await NestFactory.createApplicationContext(exports['AppModule']);
+				const appModule = module.exports?.['AppModule'] || exports['AppModule'];
+				
+				if (!appModule) 
+					throw new Error('AppModule is not exported. Please check your code and try again.');
+				
+				const app = await NestFactory.createApplicationContext(appModule);
 				await app.init()
 				
 				const discoveryService = app.get(DiscoveryService);
 				const providers = discoveryService.getProviders();
 				const nestControllers = discoveryService.getControllers();
-				
-				console.log('Env:', process.env);
 				
 				controllers = getControllers(nestControllers)
 				extensions = getExtensions(providers)
