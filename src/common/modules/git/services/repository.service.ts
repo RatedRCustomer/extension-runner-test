@@ -6,6 +6,7 @@ import esbuild from 'esbuild';
 import { dependencies, devDependencies } from '../../../../../package.json';
 import { esbuildDecorators } from '@anatine/esbuild-decorators';
 import { round } from 'lodash';
+import { exec, execSync } from 'node:child_process';
 
 const TSCONFIG_PATH = join(process.cwd(), 'tsconfig.json');
 
@@ -34,13 +35,28 @@ export class RepositoryService {
 	async build(
 		localDir: string,
 	): Promise<{ path: string; time: number; size?: number }> {
+		const mainAppDependencies = Object.keys(dependencies || {});
+		const packageJson = JSON.parse(
+			fs.readFileSync(join(localDir, 'package.json'), 'utf-8'),
+		);
+		const appDependencies = Object.keys(
+			packageJson.dependencies || {},
+		).filter((d) => !mainAppDependencies.includes(d));
+
 		const external = [
-			...Object.keys(dependencies || {}),
+			...mainAppDependencies,
+			...appDependencies,
 			...Object.keys(devDependencies || {}),
 		];
 		const outFile = join(localDir, 'dist/index.js');
 
 		const start = performance.now();
+
+		if (appDependencies.length)
+			execSync(`pnpm install ${appDependencies}`, {
+				stdio: 'inherit',
+				timeout: 5000,
+			});
 
 		await new Promise<void>((resolve, reject) =>
 			fs.copyFile(

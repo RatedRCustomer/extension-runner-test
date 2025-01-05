@@ -238,6 +238,7 @@ export class VirtualMachine {
 
 	private static get safeRequire() {
 		const whiteList = [
+			'@google-cloud/storage',
 			'@suppa/sdk',
 			'@suppa/proto-definitions',
 			'moment',
