@@ -98,7 +98,8 @@ export class AppRunnerService implements OnModuleInit {
 
 		Logger[getRepoTime > WARN_GET_REPOSITORY_SIZE ? 'warn' : 'log'](
 			{
-				message: 'Update or register application',
+				appName: app.name,
+				message: 'Run application',
 				cloneTime: getRepoTime,
 				buildTime: bundle.time,
 				bundleSize: bundle.size || null,

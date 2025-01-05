@@ -1,1 +1,1 @@
-export * from './controllers';
+export { ApplicationModule } from './application.module';
