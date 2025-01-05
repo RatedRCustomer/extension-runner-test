@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { QueryHookController } from './controllers';
+import { HookController } from './controllers';
 import { entityBuilderConfig } from '../../common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import {
@@ -23,6 +23,6 @@ import { AppRunnerModule } from '../../common';
 			},
 		]),
 	],
-	controllers: [QueryHookController],
+	controllers: [HookController],
 })
-export class RpcModule {}
+export class HookModule {}

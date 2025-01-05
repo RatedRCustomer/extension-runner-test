@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { RepositoryModule, ApplicationModule, RpcModule } from '../modules';
+import { ApplicationModule, HookModule } from '../modules';
 
 @Module({
-	imports: [RpcModule, RepositoryModule, ApplicationModule],
+	imports: [HookModule, ApplicationModule],
 })
 export class AppModule {}
