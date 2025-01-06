@@ -11,6 +11,7 @@ import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -19,6 +20,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		private readonly redisService: RedisService,
 		private readonly jobService: JobService,
 		private readonly lock: RedisLockService,
+		private readonly amqpConnection: AmqpConnection,
 	) {}
 
 	public async onApplicationBootstrap(): Promise<void> {
@@ -69,6 +71,8 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const uniqJobName = getJobUniqName(result.id);
 		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
+
+		await this.amqpConnection.publish('job_api', '', { test: true });
 
 		if (updatedJob.enabled) {
 			if (isJobAlreadyScheduled) {
