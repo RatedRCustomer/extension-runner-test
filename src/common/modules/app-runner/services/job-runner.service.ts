@@ -70,7 +70,11 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const job = await this.jobService.createJob(entity);
 
 		if (job.enabled) {
-			this.scheduleJob(job);
+			// update job state on all Extension Runner instances
+			await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
+				isJobAlreadyScheduled: false,
+				updatedJob: job,
+			});
 		}
 
 		return job;
@@ -97,8 +101,16 @@ export class JobRunnerService implements OnApplicationBootstrap {
 	public async removeJobById(jobId: number): Promise<void> {
 		await this.jobService.removeJobById(jobId);
 		const uniqJobName = getJobUniqName(jobId);
+
 		if (this.isJobScheduled(uniqJobName)) {
-			this.cancelJob(uniqJobName);
+			// update job state on all Extension Runner instances
+			await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
+				isJobAlreadyScheduled: true,
+				updatedJob: {
+					id: jobId,
+					enabled: false,
+				},
+			});
 		}
 	}
 
