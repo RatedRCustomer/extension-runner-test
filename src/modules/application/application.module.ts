@@ -5,27 +5,10 @@ import {
 	JobController,
 	AppController,
 } from './controllers';
-import { AppRunnerModule, DatabaseModule, rabbitConfig } from '../../common';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { AppRunnerModule, DatabaseModule } from '../../common';
 
 @Module({
-	imports: [
-		DatabaseModule,
-		AppRunnerModule,
-		RabbitMQModule.forRoot(RabbitMQModule, {
-			uri: rabbitConfig.url,
-			enableControllerDiscovery: true,
-			connectionInitOptions: { wait: true },
-			logger: new Logger(RabbitMQModule.name),
-			exchanges: [
-				{
-					name: 'job_api',
-					type: 'topic',
-					createExchangeIfNotExists: true,
-				},
-			],
-		}),
-	],
+	imports: [DatabaseModule, AppRunnerModule],
 	controllers: [
 		EnvController,
 		CustomRequestController,

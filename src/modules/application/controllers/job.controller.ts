@@ -2,13 +2,6 @@ import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { RegisterJobDto, UpdateJobDto } from '../dto';
 import { JobRunnerService } from '../../../common';
 import { JobObject } from '../types';
-import { QueueOptions, RabbitHeader, RabbitPayload, RabbitRequest, RabbitRPC } from '@golevelup/nestjs-rabbitmq';
-import { Message, MessagePropertyHeaders } from 'amqplib';
-
-const queueOptions: QueueOptions = {
-	durable: true,
-	messageTtl: 20_000,
-};
 
 @Controller('jobs')
 export class JobController {
@@ -67,21 +60,5 @@ export class JobController {
 	@Delete('remove/:id')
 	async removeJob(@Param('id') id: string): Promise<void> {
 		await this.jobRunnerService.removeJobById(parseInt(id));
-	}
-
-	@RabbitRPC({
-		queueOptions,
-		exchange: 'job_api',
-		routingKey: '#',
-		queue: 'job_controller_request',
-	})
-	async testMessages(
-		@RabbitPayload() message: any,
-		@RabbitHeader() rabbitHeaders: MessagePropertyHeaders,
-		@RabbitRequest() request: Message,
-	) {
-		console.log("JOBS CONTROLLER")
-		console.log(message)
-		return;
 	}
 }

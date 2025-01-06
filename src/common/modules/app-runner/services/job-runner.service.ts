@@ -11,7 +11,21 @@ import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
+import {
+	AmqpConnection,
+	QueueOptions,
+	RabbitHeader,
+	RabbitPayload,
+	RabbitRequest,
+	RabbitSubscribe,
+} from '@golevelup/nestjs-rabbitmq';
+
+const queueOptions: QueueOptions = {
+	durable: true,
+	messageTtl: 20_000,
+};
+
+const httpPort = process.env.HTTP_SERVER_PORT;
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -72,17 +86,20 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
 
-		await this.amqpConnection.publish('job_api', '', { test: true });
+		await this.amqpConnection.publish('job_api', '', {
+			isJobAlreadyScheduled,
+			updatedJob,
+		});
 
-		if (updatedJob.enabled) {
-			if (isJobAlreadyScheduled) {
-				this.rescheduleJob(updatedJob);
-			} else {
-				this.scheduleJob(updatedJob);
-			}
-		} else if (isJobAlreadyScheduled) {
-			this.cancelJob(uniqJobName);
-		}
+		// if (updatedJob.enabled) {
+		// 	if (isJobAlreadyScheduled) {
+		// 		this.rescheduleJob(updatedJob);
+		// 	} else {
+		// 		this.scheduleJob(updatedJob);
+		// 	}
+		// } else if (isJobAlreadyScheduled) {
+		// 	this.cancelJob(uniqJobName);
+		// }
 
 		return result;
 	}
@@ -174,6 +191,33 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			schedule.scheduledJobs[scheduledJobName].nextInvocation();
 
 		return jobInvocation.getTime() - startTime;
+	}
+
+	@RabbitSubscribe({
+		queueOptions,
+		exchange: 'job_api',
+		routingKey: '#',
+		queue: `job_controller_request-${httpPort}`,
+	})
+	private async updateJobState(
+		@RabbitPayload()
+		message: {
+			isJobAlreadyScheduled: boolean;
+			updatedJob: JobEntity;
+		},
+	) {
+		const { isJobAlreadyScheduled, updatedJob } = message;
+		const uniqJobName = getJobUniqName(updatedJob.id);
+
+		if (updatedJob.enabled) {
+			if (isJobAlreadyScheduled) {
+				this.rescheduleJob(updatedJob);
+			} else {
+				this.scheduleJob(updatedJob);
+			}
+		} else if (isJobAlreadyScheduled) {
+			this.cancelJob(uniqJobName);
+		}
 	}
 }
 

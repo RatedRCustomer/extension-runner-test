@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import {
 	AppRunnerService,
 	ControllersService,
@@ -18,10 +18,11 @@ import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 			uri: rabbitConfig.url,
 			enableControllerDiscovery: true,
 			connectionInitOptions: { wait: true },
+			logger: new Logger(RabbitMQModule.name),
 			exchanges: [
 				{
 					name: 'job_api',
-					type: 'topic',
+					type: 'fanout',
 					createExchangeIfNotExists: true,
 				},
 			],
