@@ -9,6 +9,7 @@ import { DatabaseModule } from '../database';
 import { GitModule } from '../git';
 import { rabbitConfig } from '../../configs';
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { ExchangeEnum, ExchangeTypeEnum } from '../../configs/types';
 
 @Module({
 	imports: [
@@ -21,8 +22,8 @@ import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 			logger: new Logger(RabbitMQModule.name),
 			exchanges: [
 				{
-					name: 'job_api',
-					type: 'fanout',
+					name: ExchangeEnum.JobUpdate,
+					type: ExchangeTypeEnum.Fanout,
 					createExchangeIfNotExists: true,
 				},
 			],

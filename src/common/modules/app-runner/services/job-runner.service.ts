@@ -14,11 +14,10 @@ import { REDIS_KEY } from '../../database/types';
 import {
 	AmqpConnection,
 	QueueOptions,
-	RabbitHeader,
 	RabbitPayload,
-	RabbitRequest,
 	RabbitSubscribe,
 } from '@golevelup/nestjs-rabbitmq';
+import { ExchangeEnum } from '../../../configs/types';
 
 const queueOptions: QueueOptions = {
 	durable: true,
@@ -86,7 +85,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
 
-		await this.amqpConnection.publish('job_api', '', {
+		await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
 			isJobAlreadyScheduled,
 			updatedJob,
 		});
@@ -195,9 +194,9 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 	@RabbitSubscribe({
 		queueOptions,
-		exchange: 'job_api',
+		exchange: ExchangeEnum.JobUpdate,
 		routingKey: '#',
-		queue: `job_controller_request-${httpPort}`,
+		queue: `${ExchangeEnum.JobUpdate}-request-${httpPort}`,
 	})
 	private async updateJobState(
 		@RabbitPayload()
