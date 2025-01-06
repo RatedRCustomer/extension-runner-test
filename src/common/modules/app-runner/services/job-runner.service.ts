@@ -85,20 +85,11 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
 
+		// update job state on all Extension Runner instances
 		await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
 			isJobAlreadyScheduled,
 			updatedJob,
 		});
-
-		// if (updatedJob.enabled) {
-		// 	if (isJobAlreadyScheduled) {
-		// 		this.rescheduleJob(updatedJob);
-		// 	} else {
-		// 		this.scheduleJob(updatedJob);
-		// 	}
-		// } else if (isJobAlreadyScheduled) {
-		// 	this.cancelJob(uniqJobName);
-		// }
 
 		return result;
 	}
