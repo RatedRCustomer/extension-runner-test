@@ -205,11 +205,11 @@ export class VirtualMachine {
 				case 3: // @Body()
 					args[index] = data ? req.body?.[data] : req.body;
 					break;
-				case 4: // @Param()
-					args[index] = data ? req.params?.[data] : req.params;
-					break;
-				case 5: // @Query()
+				case 4: // @Query()
 					args[index] = data ? req.query?.[data] : req.query;
+					break;
+				case 5: // @Param()
+					args[index] = data ? req.params?.[data] : req.params;
 					break;
 				case 6: // @Headers()
 					args[index] = data
@@ -244,6 +244,7 @@ export class VirtualMachine {
 			'moment-business-time',
 			'@nestjs',
 			'@swc',
+			'crypto',
 		];
 
 		return (moduleName: string) => {
