@@ -18,13 +18,14 @@ import {
 	RabbitSubscribe,
 } from '@golevelup/nestjs-rabbitmq';
 import { ExchangeEnum } from '../../../configs/types';
+import { JobPublisherService } from '../../rabbit';
 
 const queueOptions: QueueOptions = {
-	durable: true,
-	messageTtl: 20_000,
+	durable: false,
+	exclusive: true,
+	autoDelete: true,
+	messageTtl: 10000,
 };
-
-const httpPort = process.env.HTTP_SERVER_PORT;
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -33,7 +34,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		private readonly redisService: RedisService,
 		private readonly jobService: JobService,
 		private readonly lock: RedisLockService,
-		private readonly amqpConnection: AmqpConnection,
+		private readonly jobPublisherService: JobPublisherService,
 	) {}
 
 	public async onApplicationBootstrap(): Promise<void> {
@@ -70,11 +71,8 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const job = await this.jobService.createJob(entity);
 
 		if (job.enabled) {
-			// update job state on all Extension Runner instances
-			await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
-				isJobAlreadyScheduled: false,
-				updatedJob: job,
-			});
+			// schedule job on all Extension Runner instances
+			await this.jobPublisherService.scheduleJob(job);
 		}
 
 		return job;
@@ -85,15 +83,10 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 		if (!result.updatedAt) return result;
 
-		const uniqJobName = getJobUniqName(result.id);
-		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
 
-		// update job state on all Extension Runner instances
-		await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
-			isJobAlreadyScheduled,
-			updatedJob,
-		});
+		// update job on all Extension Runner instances
+		await this.jobPublisherService.updateJob(updatedJob);
 
 		return result;
 	}
@@ -102,20 +95,15 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		await this.jobService.removeJobById(jobId);
 		const uniqJobName = getJobUniqName(jobId);
 
-		if (this.isJobScheduled(uniqJobName)) {
-			// update job state on all Extension Runner instances
-			await this.amqpConnection.publish(ExchangeEnum.JobUpdate, '', {
-				isJobAlreadyScheduled: true,
-				updatedJob: {
-					id: jobId,
-					enabled: false,
-				},
-			});
-		}
+		//if (this.isJobScheduled(uniqJobName)) {
+			// cancel job on all Extension Runner instances
+			await this.jobPublisherService.cancelJob(jobId);
+		//}
 	}
 
-	private isJobScheduled(jobName: string): boolean {
-		return !!schedule.scheduledJobs[jobName];
+	private isJobScheduled(jobId: number): boolean {
+		const uniqJobName = getJobUniqName(jobId);
+		return !!schedule.scheduledJobs[uniqJobName];
 	}
 
 	private runJob(job: JobEntity): void {
@@ -143,7 +131,9 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		void hook({ manager });
 	}
 
-	private scheduleJob(job: JobEntity): void {
+	public scheduleJob(
+		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name'>,
+	): void {
 		const { app, id, interval, name } = job;
 		const jobUniqName = getJobUniqName(id);
 
@@ -175,14 +165,15 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		});
 	}
 
-	private rescheduleJob(job: JobEntity): void {
-		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(job.id)];
+	private rescheduleJob(jobId: number, interval: string): void {
+		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(jobId)];
 
-		schedule.rescheduleJob(rescheduledJob, job.interval);
+		schedule.rescheduleJob(rescheduledJob, interval);
 	}
 
-	private cancelJob(scheduledJobName: string): void {
-		schedule.scheduledJobs[scheduledJobName].cancel();
+	public cancelJob(jobId: number): void {
+		const uniqJobName = getJobUniqName(jobId);
+		schedule.scheduledJobs[uniqJobName].cancel();
 	}
 
 	private getLockTimeout(
@@ -195,30 +186,19 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		return jobInvocation.getTime() - startTime;
 	}
 
-	@RabbitSubscribe({
-		queueOptions,
-		exchange: ExchangeEnum.JobUpdate,
-		routingKey: '#',
-		queue: `${ExchangeEnum.JobUpdate}-request-${httpPort}`,
-	})
-	private async updateJobState(
-		@RabbitPayload()
-		message: {
-			isJobAlreadyScheduled: boolean;
-			updatedJob: JobEntity;
-		},
+	public updateScheduledJob(
+		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name' | 'enabled'>,
 	) {
-		const { isJobAlreadyScheduled, updatedJob } = message;
-		const uniqJobName = getJobUniqName(updatedJob.id);
+		const isJobAlreadyScheduled = this.isJobScheduled(job.id);
 
-		if (updatedJob.enabled) {
+		if (job.enabled) {
 			if (isJobAlreadyScheduled) {
-				this.rescheduleJob(updatedJob);
+				this.rescheduleJob(job.id, job.interval);
 			} else {
-				this.scheduleJob(updatedJob);
+				this.scheduleJob(job);
 			}
 		} else if (isJobAlreadyScheduled) {
-			this.cancelJob(uniqJobName);
+			this.cancelJob(job.id);
 		}
 	}
 }

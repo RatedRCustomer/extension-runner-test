@@ -1,4 +1,4 @@
-import { Logger, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import {
 	AppRunnerService,
 	ControllersService,
@@ -7,28 +7,10 @@ import {
 } from './services';
 import { DatabaseModule } from '../database';
 import { GitModule } from '../git';
-import { rabbitConfig } from '../../configs';
-import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
-import { ExchangeEnum, ExchangeTypeEnum } from '../../configs/types';
+import { RabbitModule } from '../rabbit';
 
 @Module({
-	imports: [
-		DatabaseModule,
-		GitModule,
-		RabbitMQModule.forRoot(RabbitMQModule, {
-			uri: rabbitConfig.url,
-			enableControllerDiscovery: true,
-			connectionInitOptions: { wait: true },
-			logger: new Logger(RabbitMQModule.name),
-			exchanges: [
-				{
-					name: ExchangeEnum.JobUpdate,
-					type: ExchangeTypeEnum.Fanout,
-					createExchangeIfNotExists: true,
-				},
-			],
-		}),
-	],
+	imports: [DatabaseModule, GitModule, RabbitModule],
 	providers: [
 		AppRunnerService,
 		ExtensionsService,
