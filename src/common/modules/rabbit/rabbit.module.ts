@@ -14,17 +14,7 @@ import { JobPublisherService } from './services';
 			logger: new Logger(RabbitMQModule.name),
 			exchanges: [
 				{
-					name: ExchangeEnum.JobUpdate,
-					type: ExchangeTypeEnum.Fanout,
-					createExchangeIfNotExists: true,
-				},
-				{
-					name: ExchangeEnum.JobSchedule,
-					type: ExchangeTypeEnum.Fanout,
-					createExchangeIfNotExists: true,
-				},
-				{
-					name: ExchangeEnum.JobCancel,
+					name: ExchangeEnum.JobScheduler,
 					type: ExchangeTypeEnum.Fanout,
 					createExchangeIfNotExists: true,
 				},
