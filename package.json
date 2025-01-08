@@ -16,7 +16,8 @@
 	"dependencies": {
 		"@anatine/esbuild-decorators": "^0.2.19",
 		"@golevelup/nestjs-rabbitmq": "^5.6.1",
-		"@grpc/grpc-js": "^1.11.3",
+		"@google-cloud/storage": "^7.14.0",
+		"@grpc/grpc-js": "^1.12.2",
 		"@grpc/proto-loader": "^0.7.13",
 		"@grpc/reflection": "^1.0.4",
 		"@nestjs-modules/ioredis": "^2.0.2",
