@@ -11,6 +11,7 @@ import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
+import { JobPublisherService } from '../../rabbit';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -19,6 +20,7 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		private readonly redisService: RedisService,
 		private readonly jobService: JobService,
 		private readonly lock: RedisLockService,
+		private readonly jobPublisherService: JobPublisherService,
 	) {}
 
 	public async onApplicationBootstrap(): Promise<void> {
@@ -55,7 +57,8 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const job = await this.jobService.createJob(entity);
 
 		if (job.enabled) {
-			this.scheduleJob(job);
+			// schedule job on all Extension Runner instances
+			await this.jobPublisherService.scheduleJob(job);
 		}
 
 		return job;
@@ -66,61 +69,45 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 		if (!result.updatedAt) return result;
 
-		const uniqJobName = getJobUniqName(result.id);
-		const isJobAlreadyScheduled = this.isJobScheduled(uniqJobName);
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
 
-		if (updatedJob.enabled) {
-			if (isJobAlreadyScheduled) {
-				this.rescheduleJob(updatedJob);
-			} else {
-				this.scheduleJob(updatedJob);
-			}
-		} else if (isJobAlreadyScheduled) {
-			this.cancelJob(uniqJobName);
-		}
+		// update job on all Extension Runner instances
+		await this.jobPublisherService.updateJob(updatedJob);
 
 		return result;
 	}
 
 	public async removeJobById(jobId: number): Promise<void> {
 		await this.jobService.removeJobById(jobId);
-		const uniqJobName = getJobUniqName(jobId);
-		if (this.isJobScheduled(uniqJobName)) {
-			this.cancelJob(uniqJobName);
+
+		// cancel job on all Extension Runner instances
+		await this.jobPublisherService.cancelJob(jobId);
+	}
+
+	public updateScheduledJob(
+		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name' | 'enabled'>,
+	) {
+		const isJobAlreadyScheduled = this.isJobScheduled(job.id);
+
+		if (job.enabled) {
+			if (isJobAlreadyScheduled) {
+				this.rescheduleJob(job.id, job.interval);
+			} else {
+				this.scheduleJob(job);
+			}
+		} else if (isJobAlreadyScheduled) {
+			this.cancelJob(job.id);
 		}
 	}
 
-	private isJobScheduled(jobName: string): boolean {
-		return !!schedule.scheduledJobs[jobName];
+	public cancelJob(jobId: number): void {
+		const uniqJobName = getJobUniqName(jobId);
+		schedule.scheduledJobs[uniqJobName].cancel();
 	}
 
-	private runJob(job: JobEntity): void {
-		const date = new Date();
-		const { app, name, id } = job;
-
-		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
-
-		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
-			app.tenantId,
-			app.name,
-		);
-
-		this.redisService.hSet(
-			REDIS_KEY.JOBS_LAST_START,
-			getJobUniqName(id),
-			date.toISOString(),
-		);
-
-		const hook = vm.getJobHook(name);
-		const manager = new QueryManager(this.appRunnerService.grpcClient, {
-			schema: app.schema,
-		});
-
-		void hook({ manager });
-	}
-
-	private scheduleJob(job: JobEntity): void {
+	public scheduleJob(
+		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name'>,
+	): void {
 		const { app, id, interval, name } = job;
 		const jobUniqName = getJobUniqName(id);
 
@@ -152,14 +139,40 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		});
 	}
 
-	private rescheduleJob(job: JobEntity): void {
-		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(job.id)];
-
-		schedule.rescheduleJob(rescheduledJob, job.interval);
+	private isJobScheduled(jobId: number): boolean {
+		const uniqJobName = getJobUniqName(jobId);
+		return !!schedule.scheduledJobs[uniqJobName];
 	}
 
-	private cancelJob(scheduledJobName: string): void {
-		schedule.scheduledJobs[scheduledJobName].cancel();
+	private runJob(job: JobEntity): void {
+		const date = new Date();
+		const { app, name, id } = job;
+
+		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
+
+		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
+			app.tenantId,
+			app.name,
+		);
+
+		this.redisService.hSet(
+			REDIS_KEY.JOBS_LAST_START,
+			getJobUniqName(id),
+			date.toISOString(),
+		);
+
+		const hook = vm.getJobHook(name);
+		const manager = new QueryManager(this.appRunnerService.grpcClient, {
+			schema: app.schema,
+		});
+
+		void hook({ manager });
+	}
+
+	private rescheduleJob(jobId: number, interval: string): void {
+		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(jobId)];
+
+		schedule.rescheduleJob(rescheduledJob, interval);
 	}
 
 	private getLockTimeout(
