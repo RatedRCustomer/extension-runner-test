@@ -11,21 +11,7 @@ import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
-import {
-	AmqpConnection,
-	QueueOptions,
-	RabbitPayload,
-	RabbitSubscribe,
-} from '@golevelup/nestjs-rabbitmq';
-import { ExchangeEnum } from '../../../configs/types';
 import { JobPublisherService } from '../../rabbit';
-
-const queueOptions: QueueOptions = {
-	durable: false,
-	exclusive: true,
-	autoDelete: true,
-	messageTtl: 10000,
-};
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {
@@ -93,42 +79,30 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 	public async removeJobById(jobId: number): Promise<void> {
 		await this.jobService.removeJobById(jobId);
-		const uniqJobName = getJobUniqName(jobId);
 
-		//if (this.isJobScheduled(uniqJobName)) {
-			// cancel job on all Extension Runner instances
-			await this.jobPublisherService.cancelJob(jobId);
-		//}
+		// cancel job on all Extension Runner instances
+		await this.jobPublisherService.cancelJob(jobId);
 	}
 
-	private isJobScheduled(jobId: number): boolean {
-		const uniqJobName = getJobUniqName(jobId);
-		return !!schedule.scheduledJobs[uniqJobName];
+	public updateScheduledJob(
+		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name' | 'enabled'>,
+	) {
+		const isJobAlreadyScheduled = this.isJobScheduled(job.id);
+
+		if (job.enabled) {
+			if (isJobAlreadyScheduled) {
+				this.rescheduleJob(job.id, job.interval);
+			} else {
+				this.scheduleJob(job);
+			}
+		} else if (isJobAlreadyScheduled) {
+			this.cancelJob(job.id);
+		}
 	}
 
-	private runJob(job: JobEntity): void {
-		const date = new Date();
-		const { app, name, id } = job;
-
-		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
-
-		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
-			app.tenantId,
-			app.name,
-		);
-
-		this.redisService.hSet(
-			REDIS_KEY.JOBS_LAST_START,
-			getJobUniqName(id),
-			date.toISOString(),
-		);
-
-		const hook = vm.getJobHook(name);
-		const manager = new QueryManager(this.appRunnerService.grpcClient, {
-			schema: app.schema,
-		});
-
-		void hook({ manager });
+	public cancelJob(jobId: number): void {
+		const uniqJobName = getJobUniqName(jobId);
+		schedule.scheduledJobs[uniqJobName].cancel();
 	}
 
 	public scheduleJob(
@@ -165,15 +139,40 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		});
 	}
 
+	private isJobScheduled(jobId: number): boolean {
+		const uniqJobName = getJobUniqName(jobId);
+		return !!schedule.scheduledJobs[uniqJobName];
+	}
+
+	private runJob(job: JobEntity): void {
+		const date = new Date();
+		const { app, name, id } = job;
+
+		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
+
+		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
+			app.tenantId,
+			app.name,
+		);
+
+		this.redisService.hSet(
+			REDIS_KEY.JOBS_LAST_START,
+			getJobUniqName(id),
+			date.toISOString(),
+		);
+
+		const hook = vm.getJobHook(name);
+		const manager = new QueryManager(this.appRunnerService.grpcClient, {
+			schema: app.schema,
+		});
+
+		void hook({ manager });
+	}
+
 	private rescheduleJob(jobId: number, interval: string): void {
 		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(jobId)];
 
 		schedule.rescheduleJob(rescheduledJob, interval);
-	}
-
-	public cancelJob(jobId: number): void {
-		const uniqJobName = getJobUniqName(jobId);
-		schedule.scheduledJobs[uniqJobName].cancel();
 	}
 
 	private getLockTimeout(
@@ -184,22 +183,6 @@ export class JobRunnerService implements OnApplicationBootstrap {
 			schedule.scheduledJobs[scheduledJobName].nextInvocation();
 
 		return jobInvocation.getTime() - startTime;
-	}
-
-	public updateScheduledJob(
-		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name' | 'enabled'>,
-	) {
-		const isJobAlreadyScheduled = this.isJobScheduled(job.id);
-
-		if (job.enabled) {
-			if (isJobAlreadyScheduled) {
-				this.rescheduleJob(job.id, job.interval);
-			} else {
-				this.scheduleJob(job);
-			}
-		} else if (isJobAlreadyScheduled) {
-			this.cancelJob(job.id);
-		}
 	}
 }
 
