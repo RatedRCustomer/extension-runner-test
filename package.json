@@ -27,7 +27,7 @@
 		"@nestjs/platform-fastify": "^10.4.15",
 		"@nestjs/terminus": "^10.2.3",
 		"@nestjs/typeorm": "^10.0.2",
-		"@suppa/proto-definitions": "^1.16.0",
+		"@suppa/proto-definitions": "^1.17.0",
 		"@suppa/sdk": "v1.11.0",
 		"@swc/helpers": "^0.5.15",
 		"amqplib": "^0.10.5",
