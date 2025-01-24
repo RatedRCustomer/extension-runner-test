@@ -11,7 +11,7 @@ import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
-import { JobPublisherService } from '../../rabbit';
+import { JobPublisherService } from '../../rabbitmq';
 
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap {

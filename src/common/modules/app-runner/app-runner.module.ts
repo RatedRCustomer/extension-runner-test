@@ -7,10 +7,10 @@ import {
 } from './services';
 import { DatabaseModule } from '../database';
 import { GitModule } from '../git';
-import { RabbitModule } from '../rabbit';
+import { RabbitMqModule } from '../rabbitmq';
 
 @Module({
-	imports: [DatabaseModule, GitModule, RabbitModule],
+	imports: [DatabaseModule, GitModule, RabbitMqModule],
 	providers: [
 		AppRunnerService,
 		ExtensionsService,

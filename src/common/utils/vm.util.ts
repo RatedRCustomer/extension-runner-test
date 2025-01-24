@@ -245,6 +245,7 @@ export class VirtualMachine {
 			'@nestjs',
 			'@swc',
 			'crypto',
+			'@google-cloud/storage',
 		];
 
 		return (moduleName: string) => {
