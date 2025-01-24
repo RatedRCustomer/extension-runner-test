@@ -244,6 +244,7 @@ export class VirtualMachine {
 			'moment-business-time',
 			'@nestjs',
 			'@google-cloud/storage',
+			'uuid',
 			'@swc',
 			'crypto',
 		];
