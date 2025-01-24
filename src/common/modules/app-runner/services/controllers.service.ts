@@ -37,6 +37,7 @@ export class ControllersService {
 		request.account = {
 			id: tokenPayload.accountId,
 			username: tokenPayload.username,
+			schema: tokenPayload.tenant.schema,
 		};
 
 		return hook(request);
