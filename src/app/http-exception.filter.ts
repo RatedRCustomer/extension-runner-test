@@ -16,26 +16,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 		exception: (Error & { code: number; details: string }) | HttpException,
 		host: ArgumentsHost,
 	): void {
-		if (host.getType() === 'rpc') {
-			const rpc = host.switchToRpc();
-			const metadata = rpc.getContext<Metadata>();
-			const data = rpc.getData();
-
-			const { traceId, errorResponse } =
-				HttpExceptionFilter.prepareRpcError(
-					metadata,
-					exception as Error & { code: number; details: string },
-				);
-
-			HttpExceptionFilter.logError(
-				traceId,
-				{ data, metadata: metadata.toJSON() },
-				errorResponse,
-				exception.stack,
-			);
-
-			throw exception;
-		} else if (host.getType() === 'http') {
+		if (host.getType() === 'http') {
 			const ctx = host.switchToHttp();
 			const request = ctx.getRequest<FastifyRequest>();
 			const response = ctx.getResponse<FastifyReply>();
@@ -56,19 +37,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 			);
 
 			response.status(status).send(errorResponse);
+		} else {
+			throw exception;
 		}
-
-		throw exception;
-	}
-
-	private static prepareRpcError(
-		metadata: Metadata,
-		exception: Error & { code: number; details: string },
-	): { traceId: string | null; errorResponse: object } {
-		const traceId = (metadata.get('traceId')?.[0] as string) || null;
-		const errorResponse = serverErrorToStatus(exception);
-		errorResponse.metadata = undefined;
-		return { traceId, errorResponse };
 	}
 
 	private static prepareHttpError(

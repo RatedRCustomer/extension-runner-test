@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { ExchangeEnum } from '../../../configs/types';
 import { JobMessage, JobProps, JobSchedulerType } from '../types';
+import { ExchangeEnum } from '../../../configs';
 
 @Injectable()
 export class JobPublisherService {

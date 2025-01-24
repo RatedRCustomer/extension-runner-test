@@ -9,3 +9,20 @@ export const rabbitConfig = {
 	password: env.RABBIT_PASSWORD,
 	prefetchCount: Number(env.RABBIT_PREFETCH_COUNT) || 0,
 };
+
+export enum RabbitQueuesEnum {
+	BeforeQuery = 'extension-runner.before-query',
+	AfterQuery = 'extension-runner.after-query',
+}
+
+export enum ExchangeEnum {
+	JobScheduler = 'extension-runner-job-scheduler',
+	QueryHooks = 'query-hooks',
+}
+
+export enum ExchangeTypeEnum {
+	Direct = 'direct',
+	Fanout = 'fanout',
+	Headers = 'headers',
+	Topic = 'topic',
+}

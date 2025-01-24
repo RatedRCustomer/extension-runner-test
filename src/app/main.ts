@@ -29,27 +29,14 @@ const bootstrap = async (): Promise<void> => {
 		},
 	);
 
-	app.connectMicroservice({
-		transport: Transport.GRPC,
-		options: {
-			package: extensionRunnerPackageNames,
-			packageDefinition: extensionRunnerDefinition,
-			url: '0.0.0.0:' + appConfig.server.http2Port,
-			onLoadPackageDefinition: (pkg: any, server: any) => {
-				new ReflectionService(pkg).addToServer(server);
-			},
-		},
-	});
-
 	app.enableShutdownHooks();
 	app.useGlobalPipes(new ValidationPipe());
 	app.useGlobalFilters(new HttpExceptionFilter());
 	app.useGlobalInterceptors(new LoggingInterceptor());
 
-	const port = appConfig.server.httpPort;
+	const port = appConfig.server.port;
 
-	await app.startAllMicroservices();
-	await app.listen(port, '0.0.0.0');
+	await app.listen(port, appConfig.nodeEnv === 'local' ? '' : '0.0.0.0');
 
 	Logger.log(`Server started on port ${port}`, 'NestFastifyApplication');
 };
