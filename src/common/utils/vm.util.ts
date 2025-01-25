@@ -247,6 +247,7 @@ export class VirtualMachine {
 			'uuid',
 			'@swc',
 			'crypto',
+			'@google-cloud/storage',
 		];
 
 		return (moduleName: string) => {

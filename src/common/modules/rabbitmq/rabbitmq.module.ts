@@ -1,6 +1,5 @@
 import { Logger, Module } from '@nestjs/common';
-import { rabbitConfig } from '../../configs';
-import { ExchangeEnum, ExchangeTypeEnum } from '../../configs/types';
+import { ExchangeEnum, ExchangeTypeEnum, rabbitConfig } from '../../configs';
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
 import { JobPublisherService } from './services';
 
@@ -18,9 +17,15 @@ import { JobPublisherService } from './services';
 					type: ExchangeTypeEnum.Fanout,
 					createExchangeIfNotExists: true,
 				},
+				{
+					name: ExchangeEnum.QueryHooks,
+					type: ExchangeTypeEnum.Direct,
+					createExchangeIfNotExists: true,
+				},
 			],
+			defaultRpcErrorHandler: (err) => {},
 		}),
 	],
-	exports: [JobPublisherService],
+	exports: [JobPublisherService, RabbitMQModule],
 })
-export class RabbitModule {}
+export class RabbitMqModule {}
