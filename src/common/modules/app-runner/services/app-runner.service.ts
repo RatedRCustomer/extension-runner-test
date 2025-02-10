@@ -144,7 +144,7 @@ export class AppRunnerService implements OnModuleInit {
 	}
 
 	registerApp(app: AppEntity, vm: VirtualMachine): void {
-		const tenantId = app.tenantId;
+		const { tenantId } = app;
 		const tenantApps = this.apps.get(tenantId) || [];
 
 		tenantApps.push(vm);
@@ -162,5 +162,7 @@ export class AppRunnerService implements OnModuleInit {
 		const index = tenantApps?.findIndex((app) => app.name === name) || -1;
 
 		if (index >= 0) tenantApps?.splice(index, 1);
+
+		this.apps.set(tenantId, tenantApps);
 	}
 }
