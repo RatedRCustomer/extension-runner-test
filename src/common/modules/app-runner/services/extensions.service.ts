@@ -45,7 +45,9 @@ export class ExtensionsService {
 					? HookTypeEnum.BeforeInsert
 					: HookTypeEnum.BeforeUpdate;
 
-		const apps = this.appRunnerService.getVMByTenantId(accountId);
+		const apps = this.appRunnerService.getVMByTenantId(
+			tokenPayload.tenant.id,
+		);
 
 		for (const app of apps) {
 			const hook = app.getExtensionHook(methodName, table);

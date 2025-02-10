@@ -122,7 +122,6 @@ export class VirtualMachine {
 				: (request['result'] = queryOrResult);
 
 			if (!extensions.length) return initialResult;
-
 			const methodSandbox = {
 				extensions: extensions.map(
 					({ instance, methodName, propertyMetadata }) => ({
@@ -132,6 +131,7 @@ export class VirtualMachine {
 					}),
 				),
 				initialResult,
+				console,
 			};
 
 			const script = new Script(`

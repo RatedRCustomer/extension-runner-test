@@ -21,7 +21,8 @@ const WARN_GET_REPOSITORY_SIZE = 1000;
 export class AppRunnerService implements OnModuleInit {
 	readonly grpcClient: GrpcUtil;
 
-	private appVMs: Record<string, VirtualMachine[] | undefined> = {};
+	private apps: Map<number, VirtualMachine[] | undefined> = new Map();
+	// private apps: Record<string, VirtualMachine[] | undefined> = {};
 
 	constructor(
 		private readonly appService: AppService,
@@ -62,7 +63,7 @@ export class AppRunnerService implements OnModuleInit {
 	}
 
 	getVMByTenantId(tenantId: number): VirtualMachine[] {
-		return this.appVMs[tenantId] || [];
+		return this.apps.get(tenantId) || [];
 	}
 
 	getVMByTenantIdAndNameOrError(
@@ -128,17 +129,9 @@ export class AppRunnerService implements OnModuleInit {
 		console.timeEnd(`Reload "${appName}" app`);
 	}
 
-	registerApp(app: AppEntity, vm: VirtualMachine): void {
-		const appVMs = (this.appVMs[app.tenantId] ??= []);
-		appVMs.push(vm);
-	}
-
 	replaceApp(app: AppEntity, vm: VirtualMachine): void {
-		const appVMs = (this.appVMs[app.tenantId] ??= []);
-		const index = appVMs.findIndex((appVM) => appVM.name === app.name);
-
-		if (index < 0) appVMs.push(vm);
-		else appVMs[index] = vm;
+		this.removeApp(app);
+		this.registerApp(app, vm);
 	}
 
 	async removeAppByName(appName: string): Promise<AppEntity> {
@@ -150,11 +143,24 @@ export class AppRunnerService implements OnModuleInit {
 		return app;
 	}
 
-	private removeApp(app: AppEntity): void {
-		const appVMs = this.appVMs[app.tenantId];
-		const index =
-			appVMs?.findIndex((appVM) => appVM.name === app.name) || -1;
+	registerApp(app: AppEntity, vm: VirtualMachine): void {
+		const tenantId = app.tenantId;
+		const tenantApps = this.apps.get(tenantId) || [];
 
-		if (index >= 0) appVMs?.splice(index, 1);
+		tenantApps.push(vm);
+
+		this.apps.set(tenantId, tenantApps);
+	}
+
+	private removeApp(app: AppEntity): void {
+		const { name, tenantId } = app;
+
+		const tenantApps = this.apps.get(tenantId);
+
+		if (!tenantApps?.length) return;
+
+		const index = tenantApps?.findIndex((app) => app.name === name) || -1;
+
+		if (index >= 0) tenantApps?.splice(index, 1);
 	}
 }
