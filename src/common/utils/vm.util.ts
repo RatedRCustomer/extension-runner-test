@@ -246,6 +246,7 @@ export class VirtualMachine {
 			'@swc',
 			'crypto',
 			'@google-cloud/storage',
+			'html-to-text',
 		];
 
 		return (moduleName: string) => {
