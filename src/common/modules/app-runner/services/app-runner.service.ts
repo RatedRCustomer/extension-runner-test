@@ -161,7 +161,12 @@ export class AppRunnerService implements OnModuleInit {
 
 		const index = tenantApps?.findIndex((app) => app.name === name) || -1;
 
+		console.log(index, tenantApps);
+
 		if (index >= 0) tenantApps?.splice(index, 1);
+
+		console.log(tenantApps);
+		console.log('--------');
 
 		this.apps.set(tenantId, tenantApps);
 	}
