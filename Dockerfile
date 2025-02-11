@@ -28,6 +28,7 @@ RUN npm run build
 FROM node:20.14.0-alpine
 
 RUN apk update && apk add git
+RUN npm install -g pnpm
 
 WORKDIR ./app
 
