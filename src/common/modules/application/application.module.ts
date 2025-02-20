@@ -1,27 +1,29 @@
 import { Module } from '@nestjs/common';
 import {
-	AppRunnerService,
+	WorkerThreadsService,
+	ApplicationService,
 	ControllersService,
 	ExtensionsService,
 	JobRunnerService,
 } from './services';
 import { DatabaseModule } from '../database';
-import { GitModule } from '../git';
 import { RabbitMqModule } from '../rabbitmq';
+import { GitModule } from '../git';
 
 @Module({
 	imports: [DatabaseModule, GitModule, RabbitMqModule],
 	providers: [
-		AppRunnerService,
+		WorkerThreadsService,
+		ApplicationService,
+		ControllersService,
 		ExtensionsService,
 		JobRunnerService,
-		ControllersService,
 	],
 	exports: [
-		AppRunnerService,
+		ApplicationService,
+		ControllersService,
 		ExtensionsService,
 		JobRunnerService,
-		ControllersService,
 	],
 })
-export class AppRunnerModule {}
+export class ApplicationModule {}

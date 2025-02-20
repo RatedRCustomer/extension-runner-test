@@ -9,7 +9,6 @@ import {
 	ExchangeEnum,
 	ExtensionsService,
 	RabbitQueuesEnum,
-	THookName,
 } from '../../../common';
 import { RabbitMqExceptionFilter } from '../rabbitmq-exception.filter';
 
@@ -20,7 +19,7 @@ const queueOptions: QueueOptions = {
 
 @Controller()
 export class HookController {
-	constructor(private readonly hookService: ExtensionsService) {}
+	constructor(private readonly extensionsService: ExtensionsService) {}
 
 	@RabbitRPC({
 		queueOptions,
@@ -36,7 +35,7 @@ export class HookController {
 		headers: any,
 	) {
 		return {
-			result: await this.hookService.beforeQuery(
+			result: await this.extensionsService.beforeQuery(
 				headers.queryType,
 				message.query,
 				headers,
@@ -60,7 +59,7 @@ export class HookController {
 		headers: any,
 	) {
 		return {
-			result: await this.hookService.afterQuery(
+			result: await this.extensionsService.afterQuery(
 				headers.queryType,
 				message.records,
 				headers,

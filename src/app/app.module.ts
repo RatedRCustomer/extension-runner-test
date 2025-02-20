@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ApplicationModule, ApplicationRabbitModule } from '../modules';
+import { ApiApplicationModule, ApplicationRabbitModule } from '../modules';
+import { ApplicationModule } from '../common';
 
 @Module({
-	imports: [ApplicationModule, ApplicationRabbitModule],
+	imports: [ApiApplicationModule, ApplicationRabbitModule, ApplicationModule],
 })
 export class AppModule {}

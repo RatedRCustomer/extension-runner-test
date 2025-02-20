@@ -6,28 +6,28 @@ import {
 	RedisLockService,
 	RedisService,
 } from '../../database';
-import { AppRunnerService } from './app-runner.service';
 import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
 import { JobPublisherService } from '../../rabbitmq';
+import { ApplicationService } from './application.service';
 
 @Injectable()
-export class JobRunnerService implements OnApplicationBootstrap {
+export class JobRunnerService {
 	constructor(
-		private readonly appRunnerService: AppRunnerService,
+		private readonly applicationService: ApplicationService,
 		private readonly redisService: RedisService,
 		private readonly jobService: JobService,
 		private readonly lock: RedisLockService,
 		private readonly jobPublisherService: JobPublisherService,
 	) {}
 
-	public async onApplicationBootstrap(): Promise<void> {
-		const jobs = await this.jobService.getAllActiveJobs();
-
-		jobs.forEach((job) => this.scheduleJob(job));
-	}
+	// public async onApplicationBootstrap(): Promise<void> {
+	// 	const jobs = await this.jobService.getAllActiveJobs();
+	//
+	// 	jobs.forEach((job) => this.scheduleJob(job));
+	// }
 
 	public async getJobs(): Promise<JobExtended[]> {
 		const jobs = await this.jobService.getNotRemovedJobs();
@@ -111,32 +111,32 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const { app, id, interval, name } = job;
 		const jobUniqName = getJobUniqName(id);
 
-		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
-			app.tenantId,
-			app.name,
-		);
-		const manager = new QueryManager(this.appRunnerService.grpcClient, {
-			schema: app.schema,
-		});
+		// const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
+		// 	app.tenantId,
+		// 	app.name,
+		// );
+		// const manager = new QueryManager(this.appRunnerService.grpcClient, {
+		// 	schema: app.schema,
+		// });
 
-		schedule.scheduleJob(jobUniqName, interval, async () => {
-			const date = new Date();
-			const duration = this.getLockTimeout(date.getTime(), jobUniqName);
-
-			await this.lock.lock(jobUniqName, duration, () => {
-				Logger.log(`Run job: "${id}"`, JobRunnerService.name);
-
-				this.redisService.hSet(
-					REDIS_KEY.JOBS_LAST_START,
-					jobUniqName,
-					date.toISOString(),
-				);
-
-				const hook = vm.getJobHook(name);
-
-				void hook({ manager });
-			});
-		});
+		// schedule.scheduleJob(jobUniqName, interval, async () => {
+		// 	const date = new Date();
+		// 	const duration = this.getLockTimeout(date.getTime(), jobUniqName);
+		//
+		// 	await this.lock.lock(jobUniqName, duration, () => {
+		// 		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
+		//
+		// 		this.redisService.hSet(
+		// 			REDIS_KEY.JOBS_LAST_START,
+		// 			jobUniqName,
+		// 			date.toISOString(),
+		// 		);
+		//
+		// 		const hook = vm.getJobHook(name);
+		//
+		// 		void hook({ manager });
+		// 	});
+		// });
 	}
 
 	private isJobScheduled(jobId: number): boolean {
@@ -150,23 +150,23 @@ export class JobRunnerService implements OnApplicationBootstrap {
 
 		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
 
-		const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
-			app.tenantId,
-			app.name,
-		);
+		// const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
+		// 	app.tenantId,
+		// 	app.name,
+		// );
 
-		this.redisService.hSet(
-			REDIS_KEY.JOBS_LAST_START,
-			getJobUniqName(id),
-			date.toISOString(),
-		);
+		// this.redisService.hSet(
+		// 	REDIS_KEY.JOBS_LAST_START,
+		// 	getJobUniqName(id),
+		// 	date.toISOString(),
+		// );
+		//
+		// const hook = vm.getJobHook(name);
+		// const manager = new QueryManager(this.appRunnerService.grpcClient, {
+		// 	schema: app.schema,
+		// });
 
-		const hook = vm.getJobHook(name);
-		const manager = new QueryManager(this.appRunnerService.grpcClient, {
-			schema: app.schema,
-		});
-
-		void hook({ manager });
+		// void hook({ manager });
 	}
 
 	private rescheduleJob(jobId: number, interval: string): void {

@@ -6,8 +6,6 @@ import {
 	HttpStatus,
 	Logger,
 } from '@nestjs/common';
-import { Metadata } from '@grpc/grpc-js';
-import { serverErrorToStatus } from '@grpc/grpc-js/build/src/server-call';
 import { FastifyReply, FastifyRequest } from 'fastify';
 
 @Catch(Error)

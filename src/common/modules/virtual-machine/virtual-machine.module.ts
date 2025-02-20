@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { VirtualMachineService } from './services';
+import { BuilderService, VirtualMachineService } from './services';
 
 @Module({
-	providers: [VirtualMachineService],
+	providers: [VirtualMachineService, BuilderService],
 	exports: [VirtualMachineService],
 })
 export class VirtualMachineModule {}

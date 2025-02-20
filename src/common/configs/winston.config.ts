@@ -23,7 +23,7 @@ export const winstonConfig: WinstonModuleOptions = {
 					colors: true,
 				}),
 			),
-			level: 'info',
+			level: 'verbose',
 		}),
 		new DailyRotateFile({
 			filename: env.LOGGER_FILENAME || 'app-%DATE%.log',

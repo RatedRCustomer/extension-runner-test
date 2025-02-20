@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
 import { Metadata } from '@grpc/grpc-js';
-import { isRabbitContext } from '@golevelup/nestjs-rabbitmq';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
