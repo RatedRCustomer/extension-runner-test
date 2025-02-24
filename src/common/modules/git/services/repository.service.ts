@@ -63,16 +63,6 @@ export class RepositoryService {
 
 		const startBuild = performance.now();
 
-		await new Promise<void>((resolve, reject) =>
-			fs.copyFile(
-				TSCONFIG_PATH,
-				join(localDir, 'tsconfig.json'),
-				(err) => {
-					err ? reject(err) : resolve();
-				},
-			),
-		);
-
 		const data = await esbuild.build({
 			entryPoints: [join(localDir, 'src/index.ts')],
 			bundle: true,
@@ -82,7 +72,7 @@ export class RepositoryService {
 			external,
 			plugins: [
 				esbuildDecorators({
-					tsconfig: 'tsconfig.json',
+					tsconfig: TSCONFIG_PATH,
 					cwd: localDir,
 				}),
 			],
