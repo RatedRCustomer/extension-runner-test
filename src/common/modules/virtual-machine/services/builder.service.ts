@@ -48,8 +48,8 @@ export class BuilderService {
 			external: externalDependencies,
 			plugins: [
 				esbuildDecorators({
-					tsconfig: 'tsconfig.json',
-					cwd: TSCONFIG_PATH,
+					tsconfig: TSCONFIG_PATH,
+					cwd: localDir,
 				}),
 			],
 			metafile: true,
