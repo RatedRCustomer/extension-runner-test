@@ -3,6 +3,7 @@ import { QueryOptions } from '@suppa/proto-definitions';
 import { MethodTypeEnum, QueryManager } from '@suppa/sdk';
 import { ApplicationService } from './application.service';
 import { Application } from '../application';
+import { FastifyRequest } from 'fastify';
 
 @Injectable()
 export class ControllersService {
@@ -11,7 +12,7 @@ export class ControllersService {
 	async runControllerMethod(
 		method: MethodTypeEnum,
 		path: string,
-		request: any,
+		request: FastifyRequest,
 		options: QueryOptions,
 	): Promise<any> {
 		const { tokenPayload, schema, traceId } = options;
@@ -29,24 +30,19 @@ export class ControllersService {
 				break;
 			}
 		}
-
+		application = applications[0];
 		if (!application)
 			throw new NotFoundException(
 				`Method ${method}: "${path}" is not implemented`,
 			);
 
-		// const hook = app.getControllerHook(method, path);
-		//
-		// request.manager = new QueryManager(this.applicationService.grpcClient, {
-		// 	tokenPayload: JSON.stringify(tokenPayload),
-		// 	schema,
-		// 	traceId,
-		// });
-		// request.account = {
-		// 	id: tokenPayload.accountId,
-		// 	username: tokenPayload.username,
-		// };
-		//
-		// return hook(request);
+		const { id, url, query, headers, body, params } = request;
+
+		return application.callControllerMethod(
+			method,
+			path,
+			{ id, method, url, query, headers, body, params },
+			options,
+		);
 	}
 }

@@ -1,9 +1,22 @@
 import 'tsconfig-paths/register';
 import { createContext, Script } from 'vm';
-import { HookTypeEnum, MethodTypeEnum } from '@suppa/sdk';
+import {
+	EXTENSION_METADATA_KEY,
+	HOOK_METADATA_KEY,
+	HookTypeEnum,
+	JOB_HOOK_METADATA_KEY,
+	JOB_METADATA_KEY,
+	MethodTypeEnum,
+} from '@suppa/sdk';
 import fs from 'fs';
 import { NotFoundException } from '@nestjs/common';
-import { initialSandbox } from './initial-sandbox';
+import { HTTP_METHODS } from './initial-sandbox';
+import { DiscoveryService, NestFactory } from '@nestjs/core';
+import {
+	METHOD_METADATA,
+	PATH_METADATA,
+	ROUTE_ARGS_METADATA,
+} from '@nestjs/common/constants';
 
 export class VirtualMachine {
 	private sandbox: Sandbox;
@@ -16,7 +29,27 @@ export class VirtualMachine {
 	): Promise<VirtualMachine> {
 		const instance = new this();
 
-		const sandbox = initialSandbox(env);
+		const sandbox = {
+			require: this.safeRequire,
+			module: {},
+			exports: {},
+			process: { env: env || {} },
+			controllers: {},
+			extensions: [],
+			jobs: [],
+			console,
+			NestFactory,
+			EXTENSION_METADATA_KEY,
+			JOB_METADATA_KEY,
+			JOB_HOOK_METADATA_KEY,
+			HOOK_METADATA_KEY,
+			Reflect,
+			DiscoveryService,
+			PATH_METADATA,
+			METHOD_METADATA,
+			HTTP_METHODS,
+			ROUTE_ARGS_METADATA,
+		};
 
 		const context = createContext(sandbox);
 		const script = new Script(`
@@ -59,7 +92,7 @@ export class VirtualMachine {
 		};
 	}
 
-	getExtensionHook(hookName: HookTypeEnum, table: string): any | any[] {
+	getExtensionHook(hookName: HookTypeEnum, table: string) {
 		const extensions: {
 			instance: any;
 			methodName: string;
@@ -122,6 +155,9 @@ export class VirtualMachine {
 
 	getControllerHook(method: MethodTypeEnum, path: string) {
 		const controller = this.sandbox.controllers[path];
+
+		if (!controller?.[method]) return;
+
 		const { methodName, propertyMetadata } = controller[method];
 
 		return async (request: any) => {

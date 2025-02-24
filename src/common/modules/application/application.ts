@@ -1,8 +1,9 @@
 import { Worker } from 'worker_threads';
 import { AppEntity } from '../database';
-import { InternalServerErrorException } from '@nestjs/common';
-import { MethodTypeEnum } from '@suppa/sdk';
+import { HttpException, InternalServerErrorException } from '@nestjs/common';
+import { HookTypeEnum, MethodTypeEnum } from '@suppa/sdk';
 import crypto from 'crypto';
+import { QueryOptions } from '@suppa/proto-definitions';
 
 export class Application {
 	readonly worker: Worker;
@@ -21,7 +22,11 @@ export class Application {
 		this.appEntity = appEntity;
 		this.worker = worker;
 
-		worker.addListener('message', (message) => {
+		this.subscribeMessage();
+	}
+
+	subscribeMessage(): void {
+		this.worker.addListener('message', (message) => {
 			if (!message?.requestId) return;
 
 			const { requestId, response, error } = message;
@@ -29,10 +34,32 @@ export class Application {
 			const request = this.rpsCallbacks.get(requestId);
 			if (!request) return;
 
-			if (error) request.reject(new InternalServerErrorException(error));
-			else request.resolve(response);
+			if (error) {
+				if (error.status)
+					request.reject(
+						new HttpException(error.response, error.status),
+					);
+				else
+					request.reject(
+						new InternalServerErrorException(error.message),
+					);
+			} else request.resolve(response);
 
 			this.rpsCallbacks.delete(requestId);
+		});
+	}
+
+	async callHook(
+		hook: HookTypeEnum,
+		table: string,
+		inputData: any | any[],
+		options: QueryOptions,
+	): Promise<any | any[]> {
+		return this.request('call-hook', {
+			hook,
+			table,
+			options,
+			inputData,
 		});
 	}
 
@@ -40,6 +67,20 @@ export class Application {
 		return this.request('has-controller', {
 			method,
 			path,
+		});
+	}
+
+	callControllerMethod(
+		method: MethodTypeEnum,
+		path: string,
+		request: any,
+		options: QueryOptions,
+	): Promise<boolean> {
+		return this.request('custom-request', {
+			method,
+			path,
+			request,
+			options,
 		});
 	}
 

@@ -20,6 +20,8 @@ export class WorkerThreadsService {
 					NODE_PATH: path.resolve(options.env.cwd, 'node_modules'),
 				},
 				workerData: options,
+				stdout: true,
+				stderr: true,
 			});
 
 			worker.on('online', () => {
@@ -41,6 +43,14 @@ export class WorkerThreadsService {
 
 			worker.on('exit', (code) => {
 				Logger.warn(`Worker stop with code: ${code}`);
+			});
+
+			worker.stdout.on('data', (chunk) => {
+				Logger.debug(chunk.toString(), `Worker "${worker.threadId}"`);
+			});
+
+			worker.stderr.on('data', (chunk) => {
+				Logger.warn(chunk.toString(), `Worker "${worker.threadId}"`);
 			});
 		});
 	}

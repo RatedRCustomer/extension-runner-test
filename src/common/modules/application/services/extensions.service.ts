@@ -13,14 +13,7 @@ export class ExtensionsService {
 		query: any,
 		options: QueryOptions,
 	): Promise<any> {
-		const { table, tokenPayload, schema, traceId } = options;
-
-		const accountId = tokenPayload.accountId;
-		const manager = new QueryManager(this.applicationService.grpcClient, {
-			tokenPayload: JSON.stringify(tokenPayload),
-			schema,
-			traceId,
-		});
+		const { table, tokenPayload } = options;
 
 		const methodName =
 			hook === 'select'
@@ -29,18 +22,13 @@ export class ExtensionsService {
 					? HookTypeEnum.BeforeInsert
 					: HookTypeEnum.BeforeUpdate;
 
-		// const apps = this.appRunnerService.getVMByTenantId(
-		// 	tokenPayload.tenant.id,
-		// );
-		//
-		// for (const app of apps) {
-		// 	const hook = app.getExtensionHook(methodName, table);
-		//
-		// 	query = await hook(query, {
-		// 		manager,
-		// 		account: { id: accountId, username: tokenPayload.username },
-		// 	});
-		// }
+		const applications = this.applicationService.getApplicationsByTenantId(
+			tokenPayload.tenant.id,
+		);
+
+		for (const app of applications) {
+			query = await app.callHook(methodName, table, query, options);
+		}
 
 		return query;
 	}
@@ -50,13 +38,7 @@ export class ExtensionsService {
 		result: BaseEntity[],
 		options: QueryOptions,
 	): Promise<BaseEntity[]> {
-		const { table, tokenPayload, schema, traceId } = options;
-
-		const manager = new QueryManager(this.applicationService.grpcClient, {
-			tokenPayload: JSON.stringify(tokenPayload),
-			schema,
-			traceId,
-		});
+		const { table, tokenPayload } = options;
 
 		const methodName =
 			hook === 'select'
@@ -65,22 +47,13 @@ export class ExtensionsService {
 					? HookTypeEnum.AfterInsert
 					: HookTypeEnum.AfterUpdate;
 
-		// const apps = this.appRunnerService.getVMByTenantId(
-		// 	tokenPayload.tenant.id,
-		// );
-		//
-		// for (const app of apps) {
-		// 	const hook = app.getExtensionHook(methodName, table);
-		//
-		// 	result = await hook(result, {
-		// 		result,
-		// 		manager,
-		// 		account: {
-		// 			id: tokenPayload.accountId,
-		// 			username: tokenPayload.username,
-		// 		},
-		// 	});
-		// }
+		const applications = this.applicationService.getApplicationsByTenantId(
+			tokenPayload.tenant.id,
+		);
+
+		for (const app of applications) {
+			result = await app.callHook(methodName, table, result, options);
+		}
 
 		return result;
 	}

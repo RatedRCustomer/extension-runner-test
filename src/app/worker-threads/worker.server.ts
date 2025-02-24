@@ -1,10 +1,16 @@
-import { Server, CustomTransportStrategy } from '@nestjs/microservices';
+import {
+	Server,
+	CustomTransportStrategy,
+	MessageHandler,
+} from '@nestjs/microservices';
 import { isMainThread, parentPort } from 'worker_threads';
 import {
 	InternalServerErrorException,
 	NotFoundException,
 	HttpException,
+	HttpStatus,
 } from '@nestjs/common';
+import { firstValueFrom, isObservable } from 'rxjs';
 
 export class WorkerServer extends Server implements CustomTransportStrategy {
 	listen(callback: () => void) {
@@ -22,20 +28,32 @@ export class WorkerServer extends Server implements CustomTransportStrategy {
 						`Pattern ${pattern} in worker not implemented`,
 					);
 
-				const response = await handler(data);
+				let response = await handler(data);
+
+				if (isObservable(response)) {
+					response = await firstValueFrom(response);
+				}
 
 				parentPort!.postMessage({
 					requestId,
 					response,
 				});
 			} catch (error) {
-				parentPort!.postMessage({
-					requestId,
-					error:
-						error instanceof HttpException
-							? error
-							: new InternalServerErrorException(error),
-				});
+				if (error instanceof HttpException) {
+					parentPort!.postMessage({
+						requestId,
+						error: {
+							message: error.message,
+							status: error.getStatus(),
+							response: error.getResponse(),
+						},
+					});
+				} else {
+					parentPort!.postMessage({
+						requestId,
+						error: { message: error.message },
+					});
+				}
 			}
 		});
 
