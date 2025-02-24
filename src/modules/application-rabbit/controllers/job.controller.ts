@@ -4,7 +4,7 @@ import {
 	RabbitPayload,
 	RabbitSubscribe,
 } from '@golevelup/nestjs-rabbitmq';
-import { JobRunnerService, ExchangeEnum } from '../../../common';
+import { ExchangeEnum, JobRunnerService } from '../../../common';
 import { JobMessage, JobSchedulerType } from '../../../common/modules/rabbitmq';
 
 const queueOptions: QueueOptions = {

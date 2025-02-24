@@ -7,8 +7,8 @@ import {
 	Param,
 } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
-import { ControllersService } from '../../../common';
 import { MethodTypeEnum } from '@suppa/sdk';
+import { ControllersService } from '../../../common';
 
 @Controller('custom-request')
 export class CustomRequestController {

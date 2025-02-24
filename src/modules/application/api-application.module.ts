@@ -5,15 +5,15 @@ import {
 	JobController,
 	AppController,
 } from './controllers';
-import { AppRunnerModule, DatabaseModule } from '../../common';
+import { ApplicationModule, DatabaseModule } from '../../common';
 
 @Module({
-	imports: [DatabaseModule, AppRunnerModule],
+	imports: [DatabaseModule, ApplicationModule],
 	controllers: [
-		EnvController,
 		CustomRequestController,
-		JobController,
 		AppController,
+		EnvController,
+		// JobController,
 	],
 })
-export class ApplicationModule {}
+export class ApiApplicationModule {}

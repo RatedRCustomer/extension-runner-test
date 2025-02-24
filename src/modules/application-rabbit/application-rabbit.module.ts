@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { JobController, HookController } from './controllers';
-import { AppRunnerModule } from '../../common';
+import { ApplicationModule } from '../../common';
 
 @Module({
-	imports: [AppRunnerModule],
+	imports: [ApplicationModule],
 	controllers: [JobController, HookController],
 })
 export class ApplicationRabbitModule {}

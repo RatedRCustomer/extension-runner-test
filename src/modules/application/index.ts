@@ -1,1 +1,1 @@
-export { ApplicationModule } from './application.module';
+export { ApiApplicationModule } from './api-application.module';

@@ -8,25 +8,22 @@ import {
 	JOB_METADATA_KEY,
 	MethodTypeEnum,
 } from '@suppa/sdk';
-import { DiscoveryService, NestFactory } from '@nestjs/core';
 import fs from 'fs';
+import { NotFoundException } from '@nestjs/common';
+import { HTTP_METHODS } from './initial-sandbox';
+import { DiscoveryService, NestFactory } from '@nestjs/core';
 import {
 	METHOD_METADATA,
 	PATH_METADATA,
 	ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
-import { NotFoundException } from '@nestjs/common';
-
-const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'ALL'] as const;
 
 export class VirtualMachine {
 	private sandbox: Sandbox;
-	name: string;
 
 	private constructor() {}
 
 	static async create(
-		name: string,
 		localUrl: string,
 		env?: Record<string, string>,
 	): Promise<VirtualMachine> {
@@ -64,7 +61,6 @@ export class VirtualMachine {
 			displayErrors: true,
 		});
 
-		instance.name = name;
 		instance.sandbox = sandbox;
 
 		return instance;
@@ -96,7 +92,7 @@ export class VirtualMachine {
 		};
 	}
 
-	getExtensionHook(hookName: HookTypeEnum, table: string): any | any[] {
+	getExtensionHook(hookName: HookTypeEnum, table: string) {
 		const extensions: {
 			instance: any;
 			methodName: string;
@@ -159,6 +155,9 @@ export class VirtualMachine {
 
 	getControllerHook(method: MethodTypeEnum, path: string) {
 		const controller = this.sandbox.controllers[path];
+
+		if (!controller?.[method]) return;
+
 		const { methodName, propertyMetadata } = controller[method];
 
 		return async (request: any) => {
@@ -180,8 +179,10 @@ export class VirtualMachine {
 		};
 	}
 
-	hasController(path: string): boolean {
-		return !!this.sandbox.controllers[path];
+	hasController(method: MethodTypeEnum, path: string): boolean {
+		const controller = this.sandbox.controllers[path];
+
+		return !!controller?.[method];
 	}
 
 	private extractArguments(req: any, metadata: Record<string, any>): any[] {
@@ -249,10 +250,28 @@ export class VirtualMachine {
 			'html-to-text',
 		];
 
+		const blackList = [
+			'fs',
+			'fs/promises',
+			'child_process',
+			'vm',
+			'worker_threads',
+			'net',
+			'http',
+			'https',
+			'os',
+			'module',
+		];
+
 		return (moduleName: string) => {
-			if (whiteList.some((pack) => moduleName.startsWith(pack))) {
+			// Blacklist is required
+			if (blackList.some((pack) => pack === moduleName))
+				throw new TypeError(`Module "${moduleName}" is not allowed`);
+
+			// Whitelist is required
+			if (whiteList.some((pack) => moduleName.startsWith(pack)))
 				return require(moduleName);
-			}
+
 			throw new TypeError(`Module "${moduleName}" is not allowed`);
 		};
 	}
@@ -370,9 +389,9 @@ export class VirtualMachine {
 				  			};
 						}
 				    });
-					
-					return controllers;
 				}
+				
+				return controllers;
 			}
 			
 			const bootstrap = async () => {

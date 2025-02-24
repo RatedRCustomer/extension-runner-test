@@ -1,2 +1,2 @@
 export * from './services';
-export { VirtualMachineModule } from './vm.module';
+export { VirtualMachineModule } from './virtual-machine.module';

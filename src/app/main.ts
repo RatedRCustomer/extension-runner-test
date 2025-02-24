@@ -1,20 +1,22 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { Transport } from '@nestjs/microservices';
-import { ReflectionService } from '@grpc/reflection';
 import {
-	extensionRunnerDefinition,
-	extensionRunnerPackageNames,
-} from '@suppa/proto-definitions';
-import { appConfig, winstonConfig } from '../common';
+	appConfig,
+	winstonConfig,
+	LoggingInterceptor,
+	HttpExceptionFilter,
+} from '../common';
 import { WinstonModule } from 'nest-winston';
-import { LoggingInterceptor } from './logging.interceptor';
 import {
 	FastifyAdapter,
 	NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import { HttpExceptionFilter } from './http-exception.filter';
+
+/**
+ * "import * as workerApp" need it for a building file
+ */
+import * as workerApp from './worker-threads/main';
 
 process.on('uncaughtException', (err: Error) => {
 	Logger.error({ message: err.message, name: err.name }, err.stack);

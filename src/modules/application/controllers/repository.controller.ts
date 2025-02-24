@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Headers, Param, Post } from '@nestjs/common';
 import { IAccountPayload } from '@suppa/proto-definitions';
-import { AppRunnerService } from '../../../common';
 import { RegisterAppDto } from '../dto';
+import { ApplicationService } from '../../../common';
 
 @Controller('')
 export class AppController {
-	constructor(private readonly appRunnerService: AppRunnerService) {}
+	constructor(private readonly appRunnerService: ApplicationService) {}
 
 	@Post('register')
 	async registerApp(
@@ -16,25 +16,26 @@ export class AppController {
 		const { name, repositoryUrl } = body;
 		const { tenant } = account;
 
-		const app = await this.appRunnerService.createApp({
+		const appEntity = await this.appRunnerService.createAppEntity({
 			name,
 			repositoryUrl,
 			tenantId: tenant.id,
 			schema: tenant.schema,
 		});
 
-		const vm = await this.appRunnerService.runApp(app);
+		const application =
+			await this.appRunnerService.runApplication(appEntity);
 
-		this.appRunnerService.registerApp(app, vm);
+		this.appRunnerService.registerApplication(application);
 	}
 
 	@Post('reload/:name')
 	async reloadApp(@Param('name') name: string): Promise<void> {
-		await this.appRunnerService.reloadApp(name);
+		await this.appRunnerService.reloadApplicationByName(name);
 	}
 
 	@Delete('remove/:name')
 	async removeApp(@Param('name') name: string): Promise<void> {
-		await this.appRunnerService.removeAppByName(name);
+		await this.appRunnerService.removeApplicationByName(name);
 	}
 }
