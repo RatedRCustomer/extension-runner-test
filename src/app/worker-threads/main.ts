@@ -8,13 +8,13 @@ const bootstrap = async (): Promise<void> => {
 	try {
 		if (isMainThread) throw new Error('Main Thread');
 
-		const app = await NestFactory.createMicroservice(AppModule, {
+		const app = await NestFactory.createApplicationContext(AppModule, {
 			// strategy: new WorkerServer(),
 		});
 
 		app.enableShutdownHooks();
 
-		await app.listen();
+		await app.init();
 
 		parentPort!.postMessage({ requestId: 0, result: 'App started.' });
 	} catch (error) {

@@ -16,25 +16,26 @@ export class AppController {
 		const { name, repositoryUrl } = body;
 		const { tenant } = account;
 
-		// const app = await this.appRunnerService.createApp({
-		// 	name,
-		// 	repositoryUrl,
-		// 	tenantId: tenant.id,
-		// 	schema: tenant.schema,
-		// });
-		//
-		// const vm = await this.appRunnerService.runApp(app);
-		//
-		// this.appRunnerService.registerApp(app, vm);
+		const appEntity = await this.appRunnerService.createAppEntity({
+			name,
+			repositoryUrl,
+			tenantId: tenant.id,
+			schema: tenant.schema,
+		});
+
+		const application =
+			await this.appRunnerService.runApplication(appEntity);
+
+		this.appRunnerService.registerApplication(application);
 	}
 
 	@Post('reload/:name')
 	async reloadApp(@Param('name') name: string): Promise<void> {
-		// await this.appRunnerService.reloadApp(name);
+		await this.appRunnerService.reloadApplicationByName(name);
 	}
 
 	@Delete('remove/:name')
 	async removeApp(@Param('name') name: string): Promise<void> {
-		// await this.appRunnerService.removeAppByName(name);
+		await this.appRunnerService.removeApplicationByName(name);
 	}
 }

@@ -10,10 +10,10 @@ import { ApplicationModule, DatabaseModule } from '../../common';
 @Module({
 	imports: [DatabaseModule, ApplicationModule],
 	controllers: [
-		// EnvController,
 		CustomRequestController,
+		AppController,
+		EnvController,
 		// JobController,
-		// AppController,
 	],
 })
 export class ApiApplicationModule {}

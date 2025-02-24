@@ -8,6 +8,8 @@ import { GrpcUtil } from '@suppa/sdk';
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import { entityBuilderDefinition } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
+import { isInt } from 'class-validator';
+import { DeepPartial } from 'typeorm';
 
 const BASE_REPOS_URL = path.resolve(process.cwd(), 'dist/applications');
 const WORKER_THREADS_RUNNING_FILE = path.resolve(
@@ -65,6 +67,10 @@ export class ApplicationService implements OnModuleInit {
 		console.groupEnd();
 	}
 
+	async createAppEntity(entity: DeepPartial<AppEntity>): Promise<AppEntity> {
+		return this.appService.createApp(entity);
+	}
+
 	async runApplication(appEntity: AppEntity): Promise<Application> {
 		const appLocalPath = path.join(BASE_REPOS_URL, appEntity.name);
 
@@ -85,8 +91,27 @@ export class ApplicationService implements OnModuleInit {
 		return new Application(worker, appEntity);
 	}
 
-	getApplicationsByTenantId(tenantId: number): Application[] {
-		return this.applications.get(tenantId) || [];
+	async reloadApplicationByName(appName: string): Promise<void> {
+		const appEntity = await this.appService.getAppByNameOrError(appName);
+
+		return this.reloadApplication(appEntity);
+	}
+
+	private async reloadApplication(appEntity: AppEntity): Promise<void> {
+		console.time(`Reload "${appEntity.name}" app`);
+
+		const application = await this.runApplication(appEntity);
+		await this.replaceApplication(appEntity, application);
+
+		console.timeEnd(`Reload "${appEntity.name}" app`);
+	}
+
+	async replaceApplication(
+		appEntity: AppEntity,
+		application: Application,
+	): Promise<void> {
+		await this.removeApplication(appEntity);
+		this.registerApplication(application);
 	}
 
 	registerApplication(application: Application): void {
@@ -96,5 +121,30 @@ export class ApplicationService implements OnModuleInit {
 		tenantApps.push(application);
 
 		this.applications.set(tenantId, tenantApps);
+	}
+
+	async removeApplicationByName(appName: string): Promise<void> {
+		const appEntity = await this.appService.getAppByNameOrError(appName);
+
+		return this.removeApplication(appEntity);
+	}
+
+	private async removeApplication(appEntity: AppEntity): Promise<void> {
+		const { id, tenantId } = appEntity;
+
+		const tenantApps = this.getApplicationsByTenantId(tenantId);
+
+		const index = tenantApps.findIndex((app) => app.appEntity.id === id);
+
+		if (isInt(index) && index >= 0) {
+			const application = tenantApps[index];
+			await application.stop();
+
+			tenantApps?.splice(index, 1);
+		}
+	}
+
+	getApplicationsByTenantId(tenantId: number): Application[] {
+		return this.applications.get(tenantId) || [];
 	}
 }

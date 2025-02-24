@@ -24,8 +24,11 @@ export class WorkerThreadsService {
 				stderr: true,
 			});
 
-			worker.on('online', () => {
-				Logger.debug(`Worker is online.`);
+			worker.once('online', () => {
+				Logger.debug(
+					`Worker is online.`,
+					`Worker "${worker.threadId}"`,
+				);
 			});
 
 			worker.once('message', (message) => {
@@ -38,11 +41,7 @@ export class WorkerThreadsService {
 			});
 
 			worker.on('error', (error) => {
-				Logger.error('Worker error:', error);
-			});
-
-			worker.on('exit', (code) => {
-				Logger.warn(`Worker stop with code: ${code}`);
+				Logger.error(`Worker "${worker.threadId}" error:`, error);
 			});
 
 			worker.stdout.on('data', (chunk) => {

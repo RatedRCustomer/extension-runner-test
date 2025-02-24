@@ -1,12 +1,17 @@
 import { Worker } from 'worker_threads';
 import { AppEntity } from '../database';
-import { HttpException, InternalServerErrorException } from '@nestjs/common';
+import {
+	HttpException,
+	InternalServerErrorException,
+	Logger,
+} from '@nestjs/common';
 import { HookTypeEnum, MethodTypeEnum } from '@suppa/sdk';
 import crypto from 'crypto';
 import { QueryOptions } from '@suppa/proto-definitions';
 
 export class Application {
 	readonly worker: Worker;
+	readonly workerThreadId: number;
 	readonly appEntity: AppEntity;
 
 	private rpsCallbacks: Map<
@@ -21,8 +26,19 @@ export class Application {
 		this.rpsCallbacks = new Map();
 		this.appEntity = appEntity;
 		this.worker = worker;
+		this.workerThreadId = worker.threadId;
 
+		this.subscribeOnExit();
 		this.subscribeMessage();
+	}
+
+	subscribeOnExit(): void {
+		this.worker.once('exit', (code) => {
+			Logger.warn(
+				`Worker stop with code: ${code}`,
+				`Worker "${this.workerThreadId}"`,
+			);
+		});
 	}
 
 	subscribeMessage(): void {
@@ -82,6 +98,10 @@ export class Application {
 			request,
 			options,
 		});
+	}
+
+	async stop(): Promise<number> {
+		return this.worker?.terminate();
 	}
 
 	private request(pattern: string, data: any): Promise<any> {
