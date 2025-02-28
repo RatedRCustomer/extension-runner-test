@@ -6,6 +6,7 @@ import {
 	winstonConfig,
 	LoggingInterceptor,
 	HttpExceptionFilter,
+	PayloadGuard,
 } from '../common';
 import { WinstonModule } from 'nest-winston';
 import {
@@ -33,6 +34,7 @@ const bootstrap = async (): Promise<void> => {
 
 	app.enableShutdownHooks();
 	app.useGlobalPipes(new ValidationPipe());
+	app.useGlobalGuards(new PayloadGuard());
 	app.useGlobalFilters(new HttpExceptionFilter());
 	app.useGlobalInterceptors(new LoggingInterceptor());
 

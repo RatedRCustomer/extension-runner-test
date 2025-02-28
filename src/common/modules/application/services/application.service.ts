@@ -91,13 +91,7 @@ export class ApplicationService implements OnModuleInit {
 		return new Application(worker, appEntity);
 	}
 
-	async reloadApplicationByName(appName: string): Promise<void> {
-		const appEntity = await this.appService.getAppByNameOrError(appName);
-
-		return this.reloadApplication(appEntity);
-	}
-
-	private async reloadApplication(appEntity: AppEntity): Promise<void> {
+	async reloadApplication(appEntity: AppEntity): Promise<void> {
 		console.time(`Reload "${appEntity.name}" app`);
 
 		const application = await this.runApplication(appEntity);
@@ -123,13 +117,7 @@ export class ApplicationService implements OnModuleInit {
 		this.applications.set(tenantId, tenantApps);
 	}
 
-	async removeApplicationByName(appName: string): Promise<void> {
-		const appEntity = await this.appService.getAppByNameOrError(appName);
-
-		return this.removeApplication(appEntity);
-	}
-
-	private async removeApplication(appEntity: AppEntity): Promise<void> {
+	async removeApplication(appEntity: AppEntity): Promise<void> {
 		const { id, tenantId } = appEntity;
 
 		const tenantApps = this.getApplicationsByTenantId(tenantId);
@@ -146,5 +134,14 @@ export class ApplicationService implements OnModuleInit {
 
 	getApplicationsByTenantId(tenantId: number): Application[] {
 		return this.applications.get(tenantId) || [];
+	}
+
+	getApplicationIdAndTenantId(
+		appId: number,
+		tenantId: number,
+	): Application | undefined {
+		const apps = this.getApplicationsByTenantId(tenantId);
+
+		return apps.find(({ appEntity }) => appEntity.id === appId);
 	}
 }

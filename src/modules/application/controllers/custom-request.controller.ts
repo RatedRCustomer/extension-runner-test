@@ -1,11 +1,4 @@
-import {
-	All,
-	Controller,
-	Req,
-	UnauthorizedException,
-	Headers,
-	Param,
-} from '@nestjs/common';
+import { All, Controller, Req, Headers, Param } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { MethodTypeEnum } from '@suppa/sdk';
 import { ControllersService } from '../../../common';
@@ -22,12 +15,6 @@ export class CustomRequestController {
 	): Promise<any> {
 		const { method } = request;
 
-		if (!headers['token-payload'])
-			throw new UnauthorizedException(
-				'"Token-Payload" in headers not found',
-			);
-
-		const tokenPayload = JSON.parse(headers['token-payload'] as string);
 		const traceId = headers['trace-id'] as string;
 		const url = params['*'] as string;
 
@@ -38,8 +25,8 @@ export class CustomRequestController {
 			url,
 			request,
 			{
-				tokenPayload,
-				schema: tokenPayload.tenant.schema,
+				tokenPayload: request.tokenPayload,
+				schema: request.tenant.schema,
 				traceId,
 				table: '',
 			},

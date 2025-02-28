@@ -6,19 +6,17 @@ import {
 	NestInterceptor,
 } from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
-import { Metadata } from '@grpc/grpc-js';
+import { FastifyRequest } from 'fastify';
 
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
 	intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-		if (context.getType() !== 'rpc') return next.handle();
-
-		const rpc = context.switchToRpc();
-		const metadata = rpc.getContext<Metadata>();
-		const data = rpc.getData();
-
-		const traceId = metadata.get('traceId')?.[0] || null;
 		const start = performance.now();
+
+		const ctx = context.switchToHttp();
+		const { body, headers, params, url } = ctx.getRequest<FastifyRequest>();
+
+		const traceId = headers['trace-id'];
 
 		return next.handle().pipe(
 			tap((response) => {
@@ -26,7 +24,7 @@ export class LoggingInterceptor implements NestInterceptor {
 
 				Logger.debug({
 					traceId,
-					request: data,
+					request: { url, headers, params, body },
 					response,
 					time: Number((end - start).toFixed(3)),
 				});

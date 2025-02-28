@@ -10,6 +10,10 @@ export class CustomRequestController {
 	) {
 		messageService.registerHandler('call-hook', this.callHook.bind(this));
 		messageService.registerHandler(
+			'schedule-job',
+			this.scheduleJob.bind(this),
+		);
+		messageService.registerHandler(
 			'has-controller',
 			this.hasController.bind(this),
 		);
@@ -20,6 +24,12 @@ export class CustomRequestController {
 	}
 
 	// @MessagePattern('call-hook')
+	async scheduleJob(data: any): Promise<void> {
+		const { jobEntity, accountPayload } = data;
+
+		this.virtualMachineService.scheduleJob(jobEntity, accountPayload);
+	}
+
 	async callHook(data: any): Promise<any | any[]> {
 		const { hook, table, options, inputData } = data;
 

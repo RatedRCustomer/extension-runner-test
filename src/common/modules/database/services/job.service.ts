@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JobEntity } from '../entities';
-import { DeepPartial, IsNull, Repository, UpdateResult } from 'typeorm';
+import { DeepPartial, Repository, UpdateResult } from 'typeorm';
+import { JobExtended } from '../../application/types/jobs.type';
+import { REDIS_KEY } from '../types';
 
 @Injectable()
 export class JobService {
@@ -10,21 +12,27 @@ export class JobService {
 		private readonly jobRepository: Repository<JobEntity>,
 	) {}
 
-	public async getNotRemovedJobs(): Promise<JobEntity[]> {
+	async getJobsByTenantId(tenantId: number): Promise<JobEntity[]> {
 		return this.jobRepository.find({
 			relations: ['app'],
 			select: {
+				id: true,
+				name: true,
+				interval: true,
+				enabled: true,
 				app: {
 					id: true,
 				},
 			},
 			where: {
-				deletedAt: IsNull(),
+				app: {
+					tenantId,
+				},
 			},
 		});
 	}
 
-	public async getAllActiveJobs(): Promise<JobEntity[]> {
+	async getAllActiveJobs(): Promise<JobEntity[]> {
 		return this.jobRepository.find({
 			relations: ['app'],
 			select: {
@@ -36,19 +44,23 @@ export class JobService {
 			},
 			where: {
 				enabled: true,
-				deletedAt: IsNull(),
 			},
 		});
 	}
 
-	public async getJobById(jobId: number): Promise<JobEntity | null> {
+	async getJobById(jobId: number): Promise<JobEntity | null> {
 		return this.jobRepository.findOne({
 			relations: ['app'],
 			select: {
+				id: true,
+				name: true,
+				interval: true,
+				enabled: true,
 				app: {
+					id: true,
 					name: true,
-					tenantId: true,
 					schema: true,
+					tenantId: true,
 				},
 			},
 			where: {
@@ -57,7 +69,7 @@ export class JobService {
 		});
 	}
 
-	public async getJobByIdOrError(jobId: number): Promise<JobEntity> {
+	async getJobByIdOrError(jobId: number): Promise<JobEntity> {
 		const job = await this.getJobById(jobId);
 
 		if (!job)
@@ -66,17 +78,15 @@ export class JobService {
 		return job;
 	}
 
-	public async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		return this.jobRepository.save(job);
+	async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
+		return this.jobRepository.save(job, { reload: true });
 	}
 
-	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		const result = await this.jobRepository.save(entity);
-
-		return this.getJobByIdOrError(result.id);
+	async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
+		return this.jobRepository.save(entity, { reload: true });
 	}
 
-	public async removeJobById(jobId: number): Promise<UpdateResult> {
+	async removeJobById(jobId: number): Promise<UpdateResult> {
 		return this.jobRepository.softDelete({ id: jobId });
 	}
 }

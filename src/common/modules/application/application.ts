@@ -1,5 +1,5 @@
 import { Worker } from 'worker_threads';
-import { AppEntity } from '../database';
+import { AppEntity, JobEntity } from '../database';
 import {
 	HttpException,
 	InternalServerErrorException,
@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { HookTypeEnum, MethodTypeEnum } from '@suppa/sdk';
 import crypto from 'crypto';
-import { QueryOptions } from '@suppa/proto-definitions';
+import { IAccountPayload, QueryOptions } from '@suppa/proto-definitions';
 
 export class Application {
 	readonly worker: Worker;
@@ -65,6 +65,26 @@ export class Application {
 		});
 	}
 
+	async scheduleJob(
+		jobEntity: JobEntity,
+		accountPayload: Pick<IAccountPayload, 'tenant'>,
+	): Promise<void> {
+		return this.request('schedule-job', {
+			jobEntity,
+			accountPayload,
+		});
+	}
+
+	async cancelJob(
+		jobId: number,
+		accountPayload: Pick<IAccountPayload, 'tenant'>,
+	): Promise<void> {
+		return this.request('cancel-job', {
+			jobId,
+			accountPayload,
+		});
+	}
+
 	async callHook(
 		hook: HookTypeEnum,
 		table: string,
@@ -79,7 +99,10 @@ export class Application {
 		});
 	}
 
-	hasController(method: MethodTypeEnum, path: string): Promise<boolean> {
+	async hasController(
+		method: MethodTypeEnum,
+		path: string,
+	): Promise<boolean> {
 		return this.request('has-controller', {
 			method,
 			path,

@@ -1,44 +1,68 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import {
+	Body,
+	Controller,
+	Delete,
+	Get,
+	Param,
+	Post,
+	Req,
+	UnauthorizedException,
+} from '@nestjs/common';
 import { RegisterJobDto, UpdateJobDto } from '../dto';
-import { JobRunnerService } from '../../../common';
-import { JobObject } from '../types';
+import { JobEntity, JobRunnerService, JobService } from '../../../common';
+import { FastifyRequest } from 'fastify';
+import { ApplicationController } from './application.controller';
+import { JobPublisherService } from '../../../common/modules/rabbitmq';
 
 @Controller('jobs')
 export class JobController {
-	constructor(private readonly jobRunnerService: JobRunnerService) {}
+	constructor(
+		private readonly jobService: JobService,
+		private readonly jobRunnerService: JobRunnerService,
+		private readonly applicationController: ApplicationController,
+		private readonly jobPublisherService: JobPublisherService,
+	) {}
 
 	@Get('')
-	async getJobs(): Promise<JobObject[]> {
-		const result = await this.jobRunnerService.getJobs();
-
-		return result.map(
-			({ name, app, id, interval, enabled, lastStart }) => ({
-				id,
-				name,
-				interval,
-				appId: app.id,
-				enabled: enabled,
-				lastStart: lastStart,
-			}),
-		);
+	async getTenantJobs(@Req() request: FastifyRequest): Promise<JobEntity[]> {
+		return this.jobService.getJobsByTenantId(request.tenant.id);
 	}
 
 	@Post('force-execute/:id')
-	async forceExecuteJob(@Param('id') id: string): Promise<void> {
-		await this.jobRunnerService.forceExecuteJob(parseInt(id));
+	async forceExecuteJob(
+		@Param('id') id: string,
+		@Req() request: FastifyRequest,
+	): Promise<void> {
+		const jobId = parseInt(id);
+		const tenantId = request.tenant.id;
+
+		const jobEntity = await this.validateTenantAndGetJobEntity(
+			jobId,
+			tenantId,
+		);
+
+		await this.jobRunnerService.forceExecuteJob(jobEntity);
 	}
 
-	@Post('register')
-	async registerJob(@Body() body: RegisterJobDto): Promise<{ id: number }> {
+	@Post('register/')
+	async registerJob(
+		@Body() body: RegisterJobDto,
+		@Req() request: FastifyRequest,
+	): Promise<{ id: number }> {
 		const { name, interval, enabled, appId } = body;
+		const tenantId = request.tenant.id;
 
-		return this.jobRunnerService.createJob({
+		const appEntity =
+			await this.applicationController.validateTenantAndGetAppEntity(
+				appId,
+				tenantId,
+			);
+
+		return this.jobRunnerService.registerJob({
 			name,
 			interval,
-			app: {
-				id: appId,
-			},
 			enabled,
+			app: appEntity,
 		});
 	}
 
@@ -46,19 +70,58 @@ export class JobController {
 	async updateJob(
 		@Param('id') id: string,
 		@Body() body: UpdateJobDto,
+		@Req() request: FastifyRequest,
 	): Promise<{ id: number }> {
 		const { name, interval, enabled } = body;
+		const jobId = parseInt(id);
+		const tenantId = request.tenant.id;
 
-		return this.jobRunnerService.updateJob({
-			id: parseInt(id),
+		const jobEntity = await this.validateTenantAndGetJobEntity(
+			jobId,
+			tenantId,
+		);
+
+		const updatedJobEntity = await this.jobService.updateJob({
+			id: jobEntity.id,
 			name,
 			interval,
 			enabled,
 		});
+
+		if (updatedJobEntity.updatedAt)
+			await this.jobPublisherService.updateJob(updatedJobEntity);
+
+		return updatedJobEntity;
 	}
 
 	@Delete('remove/:id')
-	async removeJob(@Param('id') id: string): Promise<void> {
-		await this.jobRunnerService.removeJobById(parseInt(id));
+	async removeJob(
+		@Param('id') id: string,
+		@Req() request: FastifyRequest,
+	): Promise<void> {
+		const jobId = parseInt(id);
+		const tenantId = request.tenant.id;
+
+		const jobEntity = await this.validateTenantAndGetJobEntity(
+			jobId,
+			tenantId,
+		);
+
+		await this.jobService.removeJobById(jobEntity.id);
+		await this.jobPublisherService.cancelJob(jobEntity.id);
+	}
+
+	async validateTenantAndGetJobEntity(
+		appId: number,
+		tenantId: number,
+	): Promise<JobEntity | never> {
+		const jobEntity = await this.jobService.getJobByIdOrError(appId);
+
+		if (jobEntity.app.tenantId !== tenantId)
+			throw new UnauthorizedException(
+				"Tenant doesn't have access to this application.",
+			);
+
+		return jobEntity;
 	}
 }

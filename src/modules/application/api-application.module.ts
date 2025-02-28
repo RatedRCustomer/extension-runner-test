@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import {
 	CustomRequestController,
+	ApplicationController,
 	EnvController,
 	JobController,
-	AppController,
 } from './controllers';
 import { ApplicationModule, DatabaseModule } from '../../common';
 
@@ -11,9 +11,9 @@ import { ApplicationModule, DatabaseModule } from '../../common';
 	imports: [DatabaseModule, ApplicationModule],
 	controllers: [
 		CustomRequestController,
-		AppController,
+		ApplicationController,
 		EnvController,
-		// JobController,
+		JobController,
 	],
 })
 export class ApiApplicationModule {}

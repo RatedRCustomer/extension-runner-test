@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import {
+	Injectable,
+	Logger,
+	NotFoundException,
+	OnModuleInit,
+} from '@nestjs/common';
 import { BuilderService } from './builder.service';
 import { workerData } from 'worker_threads';
-import { AppEntity } from '../../database';
+import { AppEntity, JobEntity } from '../../database';
 import { VirtualMachine } from '../vm';
 import {
 	GrpcUtil,
@@ -12,9 +17,11 @@ import {
 import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import {
 	entityBuilderDefinition,
+	IAccountPayload,
 	QueryOptions,
 } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
+import schedule from 'node-schedule';
 
 @Injectable()
 export class VirtualMachineService implements OnModuleInit {
@@ -40,6 +47,34 @@ export class VirtualMachineService implements OnModuleInit {
 		const env = this.getAppEnvs(appEntity);
 
 		this.virtualMachine = await this.createVirtualMachine(bundle.path, env);
+	}
+
+	scheduleJob(jobEntity: JobEntity, accountPayload: IAccountPayload): void {
+		const jobId = jobEntity.id.toString();
+		const { name, interval, app } = jobEntity;
+
+		const hook = this.virtualMachine.getJobHook(name);
+
+		const manager = new QueryManager(this.grpcClient, {
+			tokenPayload: JSON.stringify(accountPayload),
+			schema: app.schema,
+		});
+
+		schedule.scheduleJob(jobId, interval, async () => {
+			// const date = new Date();
+			// const duration = this.getLockTimeout(date, jobId);
+			//
+			// await this.lock.lock(jobId, duration, () => {
+			// 	Logger.log(`Run job "${jobId}"`);
+			// 	this.redisService.hSet(
+			// 		REDIS_KEY.JOBS_LAST_START,
+			// 		jobName,
+			// 		date.toISOString(),
+			// 	);
+			// });
+
+			void hook({ manager });
+		});
 	}
 
 	async callHook(
@@ -103,6 +138,12 @@ export class VirtualMachineService implements OnModuleInit {
 		path: string,
 	): Promise<boolean> {
 		return this.virtualMachine.hasController(method, path);
+	}
+
+	private getLockTimeout(startTime: Date, jobName: string): number {
+		const jobInvocation = schedule.scheduledJobs[jobName].nextInvocation();
+
+		return jobInvocation.getTime() - startTime.getTime();
 	}
 
 	private async createVirtualMachine(
