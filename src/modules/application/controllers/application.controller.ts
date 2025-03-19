@@ -65,7 +65,7 @@ export class ApplicationController {
 		await this.appRunnerService.removeApplication(appEntity);
 	}
 
-	async validateTenantAndGetAppEntity(
+	private async validateTenantAndGetAppEntity(
 		appId: number,
 		tenantId: number,
 	): Promise<AppEntity | never> {

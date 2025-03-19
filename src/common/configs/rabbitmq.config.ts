@@ -16,7 +16,7 @@ export enum RabbitQueuesEnum {
 }
 
 export enum ExchangeEnum {
-	JobScheduler = 'extension-runner-job-scheduler',
+	JobScheduler = 'extension-runner.job-scheduler',
 	QueryHooks = 'query-hooks',
 }
 

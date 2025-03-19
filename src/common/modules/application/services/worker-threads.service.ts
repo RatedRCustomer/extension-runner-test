@@ -25,10 +25,7 @@ export class WorkerThreadsService {
 			});
 
 			worker.once('online', () => {
-				Logger.debug(
-					`Worker is online.`,
-					`Worker "${worker.threadId}"`,
-				);
+				Logger.warn(`Worker is online.`, `Worker "${worker.threadId}"`);
 			});
 
 			worker.once('message', (message) => {
@@ -45,7 +42,7 @@ export class WorkerThreadsService {
 			});
 
 			worker.stdout.on('data', (chunk) => {
-				Logger.debug(chunk.toString(), `Worker "${worker.threadId}"`);
+				Logger.warn(chunk.toString(), `Worker "${worker.threadId}"`);
 			});
 
 			worker.stderr.on('data', (chunk) => {

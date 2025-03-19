@@ -9,17 +9,22 @@ import {
 	UnauthorizedException,
 } from '@nestjs/common';
 import { RegisterJobDto, UpdateJobDto } from '../dto';
-import { JobEntity, JobRunnerService, JobService } from '../../../common';
+import {
+	JobEntity,
+	JobRunnerService,
+	JobService,
+	JobPublisherService,
+	AppEntity,
+	AppService,
+} from '../../../common';
 import { FastifyRequest } from 'fastify';
-import { ApplicationController } from './application.controller';
-import { JobPublisherService } from '../../../common/modules/rabbitmq';
 
 @Controller('jobs')
 export class JobController {
 	constructor(
 		private readonly jobService: JobService,
+		private readonly appService: AppService,
 		private readonly jobRunnerService: JobRunnerService,
-		private readonly applicationController: ApplicationController,
 		private readonly jobPublisherService: JobPublisherService,
 	) {}
 
@@ -52,11 +57,10 @@ export class JobController {
 		const { name, interval, enabled, appId } = body;
 		const tenantId = request.tenant.id;
 
-		const appEntity =
-			await this.applicationController.validateTenantAndGetAppEntity(
-				appId,
-				tenantId,
-			);
+		const appEntity = await this.validateTenantAndGetAppEntity(
+			appId,
+			tenantId,
+		);
 
 		return this.jobRunnerService.registerJob({
 			name,
@@ -88,8 +92,9 @@ export class JobController {
 			enabled,
 		});
 
-		if (updatedJobEntity.updatedAt)
+		if (updatedJobEntity.updatedAt) {
 			await this.jobPublisherService.updateJob(updatedJobEntity);
+		}
 
 		return updatedJobEntity;
 	}
@@ -107,8 +112,8 @@ export class JobController {
 			tenantId,
 		);
 
+		await this.jobPublisherService.cancelJob(jobEntity);
 		await this.jobService.removeJobById(jobEntity.id);
-		await this.jobPublisherService.cancelJob(jobEntity.id);
 	}
 
 	async validateTenantAndGetJobEntity(
@@ -123,5 +128,19 @@ export class JobController {
 			);
 
 		return jobEntity;
+	}
+
+	private async validateTenantAndGetAppEntity(
+		appId: number,
+		tenantId: number,
+	): Promise<AppEntity | never> {
+		const appEntity = await this.appService.getAppByIdOrError(appId);
+
+		if (appEntity.tenantId !== tenantId)
+			throw new UnauthorizedException(
+				"Tenant doesn't have access to this application.",
+			);
+
+		return appEntity;
 	}
 }

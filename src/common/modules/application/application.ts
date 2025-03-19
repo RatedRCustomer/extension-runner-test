@@ -75,13 +75,19 @@ export class Application {
 		});
 	}
 
-	async cancelJob(
-		jobId: number,
+	async updateJob(
+		jobEntity: JobEntity,
 		accountPayload: Pick<IAccountPayload, 'tenant'>,
 	): Promise<void> {
+		return this.request('update-job', {
+			jobEntity,
+			accountPayload,
+		});
+	}
+
+	async cancelJob(jobId: number): Promise<void> {
 		return this.request('cancel-job', {
 			jobId,
-			accountPayload,
 		});
 	}
 

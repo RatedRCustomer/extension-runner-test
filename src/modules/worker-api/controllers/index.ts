@@ -1,1 +1,1 @@
-export { CustomRequestController } from './custom-request.controller';
+export { WorkerApiController } from './worker-api.controller';

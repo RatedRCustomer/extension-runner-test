@@ -1,11 +1,16 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Logger, UseFilters } from '@nestjs/common';
 import {
 	QueueOptions,
 	RabbitPayload,
 	RabbitSubscribe,
 } from '@golevelup/nestjs-rabbitmq';
-import { ExchangeEnum, JobRunnerService } from '../../../common';
-import { JobMessage, JobSchedulerType } from '../../../common/modules/rabbitmq';
+import {
+	ExchangeEnum,
+	JobRunnerService,
+	JobMessage,
+	JobSchedulerType,
+} from '../../../common';
+import { Channel, Message } from 'amqplib';
 
 const queueOptions: QueueOptions = {
 	messageTtl: 10000,
@@ -22,20 +27,25 @@ export class JobController {
 		queueOptions,
 		exchange: ExchangeEnum.JobScheduler,
 		routingKey: '',
+		errorHandler: (channel: Channel, msg: Message, error: any) => {
+			Logger.error(error);
+		},
 	})
-	private async scheduleJob(
+	async scheduleJob(
 		@RabbitPayload()
 		message: JobMessage,
 	) {
 		switch (message.type) {
 			case JobSchedulerType.Schedule:
-				this.jobRunnerService.scheduleJob(message.data);
+				await this.jobRunnerService.scheduleJob(message.data);
 				break;
 			case JobSchedulerType.Update:
-				this.jobRunnerService.updateScheduledJob(message.data);
+				await this.jobRunnerService.updateScheduledJob(message.data);
 				break;
 			case JobSchedulerType.Cancel:
-				this.jobRunnerService.cancelJob(message.data);
+				await this.jobRunnerService.cancelJob(message.data);
+				break;
+			default:
 		}
 	}
 }

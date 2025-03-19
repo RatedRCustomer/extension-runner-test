@@ -11,6 +11,8 @@ import { FastifyRequest } from 'fastify';
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
 	intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+		if (context.getType() !== 'http') return next.handle();
+
 		const start = performance.now();
 
 		const ctx = context.switchToHttp();

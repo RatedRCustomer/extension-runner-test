@@ -62,6 +62,7 @@ export class JobService {
 					schema: true,
 					tenantId: true,
 				},
+				updatedAt: true,
 			},
 			where: {
 				id: jobId,
@@ -78,12 +79,23 @@ export class JobService {
 		return job;
 	}
 
-	async updateJob(job: Partial<JobEntity>): Promise<JobEntity> {
-		return this.jobRepository.save(job, { reload: true });
+	async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
+		const updatedEntity = await this.jobRepository.save(entity, {
+			reload: true,
+		});
+
+		if (updatedEntity.updatedAt)
+			return this.getJobByIdOrError(updatedEntity.id);
+
+		return updatedEntity;
 	}
 
 	async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		return this.jobRepository.save(entity, { reload: true });
+		const createdEntity = await this.jobRepository.save(entity, {
+			reload: true,
+		});
+
+		return this.getJobByIdOrError(createdEntity.id);
 	}
 
 	async removeJobById(jobId: number): Promise<UpdateResult> {

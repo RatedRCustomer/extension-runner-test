@@ -1,16 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { JobMessage, JobProps, JobSchedulerType } from '../types';
+import { JobMessage, JobSchedulerType } from '../types';
 import { ExchangeEnum } from '../../../configs';
+import { JobEntity } from '../../database';
 
 @Injectable()
 export class JobPublisherService {
 	constructor(private readonly amqpConnection: AmqpConnection) {}
 
-	public async scheduleJob(jobProps: JobProps): Promise<boolean> {
+	public async scheduleJob(jobEntity: JobEntity): Promise<boolean> {
 		const message: JobMessage = {
 			type: JobSchedulerType.Schedule,
-			data: jobProps,
+			data: jobEntity,
 		};
 
 		return this.amqpConnection.publish(
@@ -20,10 +21,10 @@ export class JobPublisherService {
 		);
 	}
 
-	public async updateJob(jobProps: JobProps): Promise<boolean> {
+	public async updateJob(jobEntity: JobEntity): Promise<boolean> {
 		const message: JobMessage = {
 			type: JobSchedulerType.Update,
-			data: jobProps,
+			data: jobEntity,
 		};
 
 		return this.amqpConnection.publish(
@@ -33,10 +34,10 @@ export class JobPublisherService {
 		);
 	}
 
-	public async cancelJob(jobId: number): Promise<boolean> {
+	public async cancelJob(jobEntity: JobEntity): Promise<boolean> {
 		const message: JobMessage = {
 			type: JobSchedulerType.Cancel,
-			data: jobId,
+			data: jobEntity,
 		};
 
 		return this.amqpConnection.publish(

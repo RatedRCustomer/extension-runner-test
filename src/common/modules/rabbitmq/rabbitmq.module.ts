@@ -15,17 +15,14 @@ import { JobPublisherService } from './services';
 				{
 					name: ExchangeEnum.JobScheduler,
 					type: ExchangeTypeEnum.Fanout,
-					createExchangeIfNotExists: true,
 				},
 				{
 					name: ExchangeEnum.QueryHooks,
 					type: ExchangeTypeEnum.Direct,
-					createExchangeIfNotExists: true,
 				},
 			],
-			defaultRpcErrorHandler: (err) => {},
 		}),
 	],
-	exports: [JobPublisherService, RabbitMQModule],
+	exports: [JobPublisherService],
 })
 export class RabbitMqModule {}

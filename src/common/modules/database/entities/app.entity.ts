@@ -3,6 +3,7 @@ import {
 	CreateDateColumn,
 	DeleteDateColumn,
 	Entity,
+	Index,
 	OneToMany,
 	PrimaryGeneratedColumn,
 	UpdateDateColumn,
@@ -11,6 +12,10 @@ import { JobEntity } from './job.entity';
 import { EnvEntity } from './env.entity';
 
 @Entity('apps')
+@Index(['name', 'tenantId'], {
+	unique: true,
+	where: 'deleted_at IS NULL',
+})
 export class AppEntity {
 	@PrimaryGeneratedColumn()
 	id: number;

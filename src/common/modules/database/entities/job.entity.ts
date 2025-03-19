@@ -7,11 +7,16 @@ import {
 	JoinColumn,
 	ManyToOne,
 	PrimaryGeneratedColumn,
+	Unique,
 	UpdateDateColumn,
 } from 'typeorm';
 import { AppEntity } from './app.entity';
 
 @Entity('jobs')
+@Index(['name', 'app'], {
+	unique: true,
+	where: 'deleted_at IS NULL',
+})
 export class JobEntity {
 	@PrimaryGeneratedColumn()
 	id: number;

@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { CustomRequestController } from './controllers';
+import { WorkerApiController } from './controllers';
 import { VirtualMachineModule } from '../../common';
 
 @Module({
 	imports: [VirtualMachineModule],
-	controllers: [CustomRequestController],
+	controllers: [WorkerApiController],
 })
 export class WorkerApiModule {}

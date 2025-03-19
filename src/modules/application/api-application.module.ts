@@ -5,10 +5,14 @@ import {
 	EnvController,
 	JobController,
 } from './controllers';
-import { ApplicationModule, DatabaseModule } from '../../common';
+import {
+	ApplicationModule,
+	DatabaseModule,
+	RabbitMqModule,
+} from '../../common';
 
 @Module({
-	imports: [DatabaseModule, ApplicationModule],
+	imports: [DatabaseModule, ApplicationModule, RabbitMqModule],
 	controllers: [
 		CustomRequestController,
 		ApplicationController,

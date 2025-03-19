@@ -1,7 +1,7 @@
 import {
 	Injectable,
-	Logger,
 	NotFoundException,
+	OnModuleDestroy,
 	OnModuleInit,
 } from '@nestjs/common';
 import { BuilderService } from './builder.service';
@@ -21,10 +21,17 @@ import {
 	QueryOptions,
 } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
-import schedule from 'node-schedule';
+import {
+	scheduledJobs,
+	rescheduleJob,
+	scheduleJob,
+	gracefulShutdown,
+	cancelJob,
+	Job,
+} from 'node-schedule';
 
 @Injectable()
-export class VirtualMachineService implements OnModuleInit {
+export class VirtualMachineService implements OnModuleInit, OnModuleDestroy {
 	private virtualMachine: VirtualMachine;
 	private readonly grpcClient: GrpcUtil;
 
@@ -49,6 +56,10 @@ export class VirtualMachineService implements OnModuleInit {
 		this.virtualMachine = await this.createVirtualMachine(bundle.path, env);
 	}
 
+	async onModuleDestroy() {
+		await gracefulShutdown();
+	}
+
 	scheduleJob(jobEntity: JobEntity, accountPayload: IAccountPayload): void {
 		const jobId = jobEntity.id.toString();
 		const { name, interval, app } = jobEntity;
@@ -60,21 +71,34 @@ export class VirtualMachineService implements OnModuleInit {
 			schema: app.schema,
 		});
 
-		schedule.scheduleJob(jobId, interval, async () => {
-			// const date = new Date();
-			// const duration = this.getLockTimeout(date, jobId);
-			//
-			// await this.lock.lock(jobId, duration, () => {
-			// 	Logger.log(`Run job "${jobId}"`);
-			// 	this.redisService.hSet(
-			// 		REDIS_KEY.JOBS_LAST_START,
-			// 		jobName,
-			// 		date.toISOString(),
-			// 	);
-			// });
+		if (this.isScheduledJob(jobId)) {
+			console.log('rescheduleJob:', jobId);
 
-			void hook({ manager });
-		});
+			rescheduleJob(jobId, interval);
+		} else {
+			console.log('scheduleJob:', jobId);
+
+			scheduleJob(jobId, interval, async () => {
+				// const date = new Date();
+				// const duration = this.getLockTimeout(date, jobId);
+				//
+				// await this.lock.lock(jobId, duration, () => {
+				// 	Logger.log(`Run job "${jobId}"`);
+				// 	this.redisService.hSet(
+				// 		REDIS_KEY.JOBS_LAST_START,
+				// 		jobName,
+				// 		date.toISOString(),
+				// 	);
+				// });
+				void hook({ manager });
+			});
+		}
+	}
+
+	cancelJob(jobId: number | string): void {
+		console.log('cancelJob:', jobId);
+
+		cancelJob(jobId.toString());
 	}
 
 	async callHook(
@@ -140,8 +164,8 @@ export class VirtualMachineService implements OnModuleInit {
 		return this.virtualMachine.hasController(method, path);
 	}
 
-	private getLockTimeout(startTime: Date, jobName: string): number {
-		const jobInvocation = schedule.scheduledJobs[jobName].nextInvocation();
+	private getLockTimeout(startTime: Date, jobId: string): number {
+		const jobInvocation = this.getJobById(jobId).nextInvocation();
 
 		return jobInvocation.getTime() - startTime.getTime();
 	}
@@ -162,5 +186,13 @@ export class VirtualMachineService implements OnModuleInit {
 			},
 			{},
 		);
+	}
+
+	isScheduledJob(id: string): boolean {
+		return !!this.getJobById(id);
+	}
+
+	getJobById(id: string): Job {
+		return scheduledJobs[id];
 	}
 }

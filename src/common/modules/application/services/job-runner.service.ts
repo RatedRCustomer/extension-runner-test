@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DeepPartial } from 'typeorm';
-import { JobEntity, JobService, RedisService } from '../../database';
+import { JobEntity, JobService } from '../../database';
 import { JobPublisherService } from '../../rabbitmq';
 import { ApplicationService } from './application.service';
+import { IAccountPayload } from '@suppa/proto-definitions';
 
 @Injectable()
 export class JobRunnerService {
@@ -20,41 +21,11 @@ export class JobRunnerService {
 		const jobEntity = await this.jobService.createJob(entity);
 
 		if (jobEntity.enabled) {
-			// schedule job on all Extension Runner instances
+			// Schedule job on all Extension Runner instances
 			await this.jobPublisherService.scheduleJob(jobEntity);
 		}
 
 		return jobEntity;
-	}
-
-	async updateScheduledJob(jobEntity: JobEntity): Promise<void> {
-		const isJobAlreadyScheduled = this.isJobScheduled(jobEntity.id);
-
-		if (jobEntity.enabled) {
-			if (isJobAlreadyScheduled) {
-				this.rescheduleJob(jobEntity.id, jobEntity.interval);
-			} else {
-				await this.scheduleJob(jobEntity);
-			}
-		} else if (isJobAlreadyScheduled) {
-			await this.cancelJob(jobEntity);
-		}
-	}
-
-	async cancelJob(jobEntity: JobEntity): Promise<void> {
-		const { app } = jobEntity;
-
-		const application = this.applicationService.getApplicationIdAndTenantId(
-			app.id,
-			app.tenantId,
-		);
-
-		await application!.cancelJob(jobEntity.id, {
-			tenant: {
-				id: app.tenantId,
-				schema: app.schema,
-			},
-		});
 	}
 
 	async scheduleJob(jobEntity: JobEntity): Promise<void> {
@@ -73,5 +44,30 @@ export class JobRunnerService {
 		});
 	}
 
-	private rescheduleJob(jobId: number, interval: string): void {}
+	async updateScheduledJob(jobEntity: JobEntity): Promise<void> {
+		const { app } = jobEntity;
+
+		const application = this.applicationService.getApplicationIdAndTenantId(
+			app.id,
+			app.tenantId,
+		);
+
+		await application!.updateJob(jobEntity, {
+			tenant: {
+				id: app.tenantId,
+				schema: app.schema,
+			},
+		});
+	}
+
+	async cancelJob(jobEntity: JobEntity): Promise<void> {
+		const { app } = jobEntity;
+
+		const application = this.applicationService.getApplicationIdAndTenantId(
+			app.id,
+			app.tenantId,
+		);
+
+		await application!.cancelJob(jobEntity.id);
+	}
 }

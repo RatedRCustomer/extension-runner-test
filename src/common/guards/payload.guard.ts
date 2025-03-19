@@ -12,10 +12,12 @@ import { isString } from 'lodash';
 @Injectable()
 export class PayloadGuard implements CanActivate {
 	async canActivate(context: ExecutionContext): Promise<boolean> {
+		if (context.getType() !== 'http') return true;
+
 		const request = context.switchToHttp().getRequest<FastifyRequest>();
 		const tokenPayloadHeader = request.headers['token-payload'] as string;
 
-		if (isString(tokenPayloadHeader) && tokenPayloadHeader.length > 2)
+		if (!tokenPayloadHeader || !isString(tokenPayloadHeader))
 			throw new UnauthorizedException(
 				'"token-payload" in headers not found',
 			);

@@ -11,7 +11,10 @@ import {
 import { AppEntity } from './app.entity';
 
 @Entity('envs')
-@Index(['key', 'value', 'deletedAt'], { unique: true })
+@Index(['key', 'value', 'app'], {
+	unique: true,
+	where: 'deleted_at IS NULL',
+})
 export class EnvEntity {
 	@PrimaryGeneratedColumn()
 	id: number;
