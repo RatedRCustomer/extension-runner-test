@@ -53,7 +53,6 @@ export class BuilderService {
 				}),
 			],
 			metafile: true,
-			minify: true,
 			tsconfig: TSCONFIG_PATH,
 		});
 

@@ -403,6 +403,10 @@ export class VirtualMachine {
 				const app = await NestFactory.createApplicationContext(appModule);
 				await app.init()
 				
+				const entityMeta = app.get('ENTITIES_REGISTRY');
+				
+				console.dir(entityMeta, {depth: null});
+				
 				const discoveryService = app.get(DiscoveryService);
 				const providers = discoveryService.getProviders();
 				const nestControllers = discoveryService.getControllers();
