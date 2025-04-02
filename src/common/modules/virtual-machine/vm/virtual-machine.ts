@@ -37,6 +37,7 @@ export class VirtualMachine {
 			controllers: {},
 			extensions: [],
 			jobs: [],
+			entityMetadata: [],
 			console,
 			NestFactory,
 			EXTENSION_METADATA_KEY,
@@ -64,6 +65,10 @@ export class VirtualMachine {
 		instance.sandbox = sandbox;
 
 		return instance;
+	}
+
+	get entityMetadata() {
+		return this.sandbox.entityMetadata;
 	}
 
 	getJobHook(jobName: string) {
@@ -405,7 +410,7 @@ export class VirtualMachine {
 				
 				const entityMeta = app.get('ENTITIES_REGISTRY');
 				
-				console.dir(entityMeta, {depth: null});
+				// console.dir(entityMeta, {depth: null});
 				
 				const discoveryService = app.get(DiscoveryService);
 				const providers = discoveryService.getProviders();
@@ -414,6 +419,7 @@ export class VirtualMachine {
 				controllers = getControllers(nestControllers)
 				extensions = getExtensions(providers)
 				jobs = getJobs(providers)
+				entityMetadata = app.get('ENTITIES_REGISTRY');
 			}
 			
 			bootstrap()
@@ -439,6 +445,10 @@ interface Sandbox {
 		instance: any;
 		metadata: any;
 		hook: { methodName: string; propertyMetadata: any };
+	}[];
+	entityMetadata: {
+		entity: any;
+		fields: any[];
 	}[];
 	[key: string]: any;
 }

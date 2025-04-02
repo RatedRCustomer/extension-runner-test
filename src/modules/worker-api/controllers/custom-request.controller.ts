@@ -1,4 +1,8 @@
-import { MessageService, VirtualMachineService } from '../../../common';
+import {
+	MessageService,
+	MigrationsService,
+	VirtualMachineService,
+} from '../../../common';
 import { MessagePattern } from '@nestjs/microservices';
 import { Controller } from '@nestjs/common';
 
@@ -7,6 +11,7 @@ export class CustomRequestController {
 	constructor(
 		private readonly virtualMachineService: VirtualMachineService,
 		private readonly messageService: MessageService,
+		private readonly migrationsService: MigrationsService,
 	) {
 		messageService.registerHandler('call-hook', this.callHook.bind(this));
 		messageService.registerHandler(
@@ -16,6 +21,19 @@ export class CustomRequestController {
 		messageService.registerHandler(
 			'custom-request',
 			this.customRequest.bind(this),
+		);
+		messageService.registerHandler(
+			'run-migrations',
+			this.runMigrations.bind(this),
+		);
+	}
+
+	async runMigrations(data: any): Promise<any> {
+		const { schema } = data;
+
+		return this.migrationsService.runMigrations(
+			this.virtualMachineService.entityMetadata,
+			schema,
 		);
 	}
 

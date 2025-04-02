@@ -42,6 +42,10 @@ export class VirtualMachineService implements OnModuleInit {
 		this.virtualMachine = await this.createVirtualMachine(bundle.path, env);
 	}
 
+	get entityMetadata() {
+		return this.virtualMachine.entityMetadata;
+	}
+
 	async callHook(
 		hook: HookTypeEnum,
 		table: string,

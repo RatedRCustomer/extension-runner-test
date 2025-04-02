@@ -26,6 +26,7 @@ export class AppService {
 					name: true,
 					repositoryUrl: true,
 					tenantId: true,
+					schema: true,
 					envs: {
 						id: true,
 						key: true,

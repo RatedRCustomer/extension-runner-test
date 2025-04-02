@@ -88,7 +88,11 @@ export class ApplicationService implements OnModuleInit {
 			},
 		);
 
-		return new Application(worker, appEntity);
+		const app = new Application(worker, appEntity);
+
+		await app.runMigrations(appEntity.schema);
+
+		return app;
 	}
 
 	async reloadApplicationByName(appName: string): Promise<void> {

@@ -65,6 +65,12 @@ export class Application {
 		});
 	}
 
+	async runMigrations(schema: string): Promise<any> {
+		return this.request('run-migrations', {
+			schema,
+		});
+	}
+
 	async callHook(
 		hook: HookTypeEnum,
 		table: string,
