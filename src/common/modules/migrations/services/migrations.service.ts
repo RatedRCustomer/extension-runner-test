@@ -34,11 +34,16 @@ export class MigrationsService {
 		});
 
 		await firstValueFrom(
-			this.entityBuilderService.createEntity(
+			this.entityBuilderService.createEntityBulk(
 				{
-					name: 'Test22',
-					fields: [],
-					ifNotExists: true,
+					entities: entityMetadata.map((entityMetadata) => {
+						const { entity, fields } = entityMetadata;
+						return {
+							name: entity.name,
+							parentEntityName: entity.parentEntityName,
+							fields,
+						};
+					}),
 				},
 				metadata,
 			),
