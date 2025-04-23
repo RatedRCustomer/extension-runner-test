@@ -3,24 +3,34 @@ stages:
   - deploy
 
 variables:
+  DOCKER_HOST: "unix:///var/run/docker.sock"
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_DRIVER: overlay2
+  DOCKER_BUILDKIT: "1"
   GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9
   DOCKER_REGISTRY: registry.git.modern-expo.com:8090/suppa
   IMAGE_NAME: extension-runner
   KUBE_NAMESPACE: suppa-dev
 
 build-to-k8s:
-  image: docker:20.10.8
   stage: build
+  image:
+    name: docker:27.4.1
+    pull_policy: if-not-present
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$DOCKER_REGISTRY"
+    - docker pull "$DOCKER_REGISTRY/$IMAGE_NAME:latest" || true
   script:
-    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $DOCKER_REGISTRY
-    - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA .
-    - docker push $DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA
+    - docker build --pull --build-arg GITLAB_TOKEN="$GITLAB_TOKEN" --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from "$DOCKER_REGISTRY/$IMAGE_NAME:latest" -t "$DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA" -t "$DOCKER_REGISTRY/$IMAGE_NAME:latest" .
+    - docker push "$DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA"
+    - docker push "$DOCKER_REGISTRY/$IMAGE_NAME:latest"
   only:
     - feature/k8s-deploy
 
 deploy-to-k8s:
   image: 
     name: bitnami/kubectl:latest
+    pull_policy: if-not-present
     entrypoint: [""]
   stage: deploy
   script:
