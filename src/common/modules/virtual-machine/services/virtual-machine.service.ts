@@ -24,9 +24,28 @@ export class VirtualMachineService implements OnModuleInit {
 	constructor(private readonly builderService: BuilderService) {
 		const gRPC = loadPackageDefinition(entityBuilderDefinition)
 			.entity_data as any;
+
+		const channelOptions = {
+			'grpc.service_config': JSON.stringify({
+				loadBalancingConfig: [{ round_robin: {} }],
+				retryPolicy: [
+					{
+						maxAttempts: 5,
+						initialBackoff: '0.1s',
+						maxBackoff: '1s',
+						backoffMultiplier: 2,
+					},
+				],
+			}),
+			'grpc.lb_policy_name': 'round_robin',
+			'grpc.enable_retries': true,
+			'grpc.dns_min_time_between_resolutions_ms': 500,
+		};
+
 		const client = new gRPC.EntityDataService(
 			entityBuilderConfig.url,
 			credentials.createInsecure(),
+			channelOptions,
 		);
 
 		this.grpcClient = new GrpcUtil({ client });
