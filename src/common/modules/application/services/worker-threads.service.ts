@@ -34,7 +34,7 @@ export class WorkerThreadsService {
 			worker.once('message', (message) => {
 				const { requestId, error } = message;
 
-				if (!requestId || requestId === 0) {
+				if (requestId === 0) {
 					if (error) reject(new InternalServerErrorException(error));
 					else resolve(worker);
 				}

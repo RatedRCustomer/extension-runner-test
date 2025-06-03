@@ -85,7 +85,6 @@ export class BuilderService {
 
 	async getPackageJson(path: string): Promise<any> {
 		const result = await import(path, {
-			with: { type: 'json' },
 			assert: { type: 'json' },
 		});
 
