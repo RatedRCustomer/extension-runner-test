@@ -1,4 +1,4 @@
-import { IsNumber, IsPositive, IsString, IsUrl } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 export class RegisterAppDto {
 	@IsString()
@@ -6,9 +6,14 @@ export class RegisterAppDto {
 
 	@IsString()
 	repositoryUrl: string;
+
+	@IsString()
+	@IsOptional()
+	branch?: string;
 }
 
 export class ReloadAppDto {
 	@IsString()
-	name: string;
+	@IsOptional()
+	branch?: string;
 }
