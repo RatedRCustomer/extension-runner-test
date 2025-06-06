@@ -21,6 +21,9 @@ export class AppEntity {
 	@Column()
 	repositoryUrl: string;
 
+	@Column({ nullable: true })
+	branch?: string;
+
 	@Column()
 	tenantId: number;
 
