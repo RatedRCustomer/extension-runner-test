@@ -30,7 +30,7 @@ export class RepositoryService {
 		if (fs.existsSync(localDir)) {
 			await git.cwd(localDir);
 			if (branch) await git.checkout(branch);
-			await git.pull('origin', branch);
+			await git.pull('origin');
 		} else {
 			const cloneOptions = branch
 				? [`--branch`, branch, `--single-branch`]
