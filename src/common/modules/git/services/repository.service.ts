@@ -29,7 +29,8 @@ export class RepositoryService {
 		// Перевірка існування каталогу
 		if (fs.existsSync(localDir)) {
 			await git.cwd(localDir);
-			await git.pull('origin', branch);
+			if (branch) await git.checkout(branch);
+			await git.pull('origin');
 		} else {
 			const cloneOptions = branch
 				? [`--branch`, branch, `--single-branch`]
