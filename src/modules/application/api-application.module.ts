@@ -1,14 +1,17 @@
 import { Module } from '@nestjs/common';
 import {
+	AppController,
 	CustomRequestController,
 	EnvController,
-	JobController,
-	AppController,
 } from './controllers';
-import { ApplicationModule, DatabaseModule } from '../../common';
+import {
+	ApplicationModule,
+	DatabaseModule,
+	RabbitMqModule,
+} from '../../common';
 
 @Module({
-	imports: [DatabaseModule, ApplicationModule],
+	imports: [DatabaseModule, ApplicationModule, RabbitMqModule],
 	controllers: [
 		CustomRequestController,
 		AppController,
