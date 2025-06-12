@@ -1,26 +1,25 @@
-image: docker:20.10.8
-
 stages:
   - deploy
 
 variables:
   CONTAINER_NAME: extension-runner
-  REDIS_CONTAINER_NAME: redis_db
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
   GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9
 
 deploy:
   stage: deploy
+  image: docker:27.4.1
   tags:
-    - extension-runner-deploy
+    - test-extension-runner-deploy
   script:
     - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
     - mkdir -p /opt/logs/$CONTAINER_NAME
     - chmod 777 /opt/logs/$CONTAINER_NAME
     - docker stop $CONTAINER_NAME || true
     - docker rm $CONTAINER_NAME || true
-    - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 -p 8091:8091 --env-file .env.sandbox -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME   --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
+    - docker run -d --name $CONTAINER_NAME --network test-network -p 8090:8090 -p 8091:8091 --env-file .env.sandbox -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME   --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
   after_script:
     - docker system prune -af --volumes
   only:
-    - develop
+    - release
+  when: manual
