@@ -8,7 +8,7 @@ stages:
 #####################
 variables:
   CONTAINER_NAME: extension-runner          # ім’я контейнера
-  VAULT_ADDR: https://vault.dev.suppa.me   # URL вашого Vault
+  VAULT_ADDR: https://vault.suppa.me   # URL вашого Vault
   VAULT_ROLE: gitlab-suppa                 # роль, створена раніше
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
   GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9       # приклад build-аргументу
@@ -46,7 +46,7 @@ deploy-to-dev:
   tags: [extension-runner-deploy]        # runner-тег
   id_tokens:                   # GitLab видає JWT-токен
     VAULT_ID_TOKEN:
-      aud: https://vault.dev.suppa.me
+      aud: https://vault.suppa.me
   script:
     # 1. Логін у Vault через JWT
     - |
@@ -86,7 +86,7 @@ deploy-to-test:
   tags: [test-extension-runner-deploy]   # інший runner-тег
   id_tokens:
     VAULT_ID_TOKEN:
-      aud: https://vault.dev.suppa.me
+      aud: https://vault.suppa.me
   script:
     - |
       export VAULT_TOKEN="$(
