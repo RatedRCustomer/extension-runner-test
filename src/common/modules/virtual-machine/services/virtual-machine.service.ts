@@ -77,6 +77,7 @@ export class VirtualMachineService implements OnModuleInit {
 			tokenPayload: JSON.stringify(tokenPayload),
 			schema,
 			traceId,
+			customData: JSON.stringify(options.customData || {}),
 		});
 		const request = {
 			manager,
