@@ -269,10 +269,11 @@ export class VirtualMachine {
 				throw new TypeError(`Module "${moduleName}" is not allowed`);
 
 			// Whitelist is required
-			if (whiteList.some((pack) => moduleName.startsWith(pack)))
-				return require(moduleName);
+			// TODO: turn on white list (temporary disable for Conveniq)
+			// if (whiteList.some((pack) => moduleName.startsWith(pack)))
+			return require(moduleName);
 
-			throw new TypeError(`Module "${moduleName}" is not allowed`);
+			//throw new TypeError(`Module "${moduleName}" is not allowed`);
 		};
 	}
 
