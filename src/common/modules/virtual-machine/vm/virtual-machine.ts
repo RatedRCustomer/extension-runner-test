@@ -265,14 +265,15 @@ export class VirtualMachine {
 
 		return (moduleName: string) => {
 			// Blacklist is required
-			if (blackList.some((pack) => pack === moduleName))
-				throw new TypeError(`Module "${moduleName}" is not allowed`);
+			// TODO: turn on black list
+			// if (blackList.some((pack) => pack === moduleName))
+			// 	throw new TypeError(`Module "${moduleName}" is not allowed`);
 
 			// Whitelist is required
 			if (whiteList.some((pack) => moduleName.startsWith(pack)))
 				return require(moduleName);
 
-			throw new TypeError(`Module "${moduleName}" is not allowed`);
+			// throw new TypeError(`Module "${moduleName}" is not allowed`);
 		};
 	}
 
