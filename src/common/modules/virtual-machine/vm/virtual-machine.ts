@@ -265,7 +265,7 @@ export class VirtualMachine {
 
 		return (moduleName: string) => {
 			// Blacklist is required
-			// TODO: turn on black list
+			// TODO: turn on black list (temporary disable for Conveniq)
 			// if (blackList.some((pack) => pack === moduleName))
 			// 	throw new TypeError(`Module "${moduleName}" is not allowed`);
 
