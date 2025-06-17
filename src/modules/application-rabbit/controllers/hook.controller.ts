@@ -67,7 +67,12 @@ export class HookController {
 			result: await this.extensionsService.afterQuery(
 				headers.queryType,
 				message.records,
-				headers,
+				{
+					...headers,
+					customData: {
+						counter: headers['counter'],
+					},
+				},
 			),
 		};
 	}
