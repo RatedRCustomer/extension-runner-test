@@ -1,4 +1,4 @@
-FROM node:20.14.0-alpine AS dependencies
+FROM node:20.14.0-bullseye AS dependencies
 ENV APP_ENV=production
 
 ARG GITLAB_TOKEN
@@ -16,7 +16,7 @@ COPY package.json pnpm-lock.yaml ./
 
 RUN pnpm install
 
-FROM node:20.14.0-alpine AS builder
+FROM node:20.14.0-bullseye AS builder
 
 WORKDIR ./app
 
@@ -25,7 +25,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 
 RUN npm run build
 
-FROM node:20.14.0-alpine
+FROM node:20.14.0-bullseye
 
 RUN apk update && apk add git
 RUN npm install -g pnpm
