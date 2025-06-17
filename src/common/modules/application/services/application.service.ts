@@ -9,7 +9,7 @@ import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
 import { entityBuilderDefinition } from '@suppa/proto-definitions';
 import { entityBuilderConfig } from '../../../configs';
 import { isInt } from 'class-validator';
-import { DeepPartial } from 'typeorm';
+import { DeepPartial, UpdateResult } from 'typeorm';
 
 const BASE_REPOS_URL = path.resolve(process.cwd(), 'dist/applications');
 const WORKER_THREADS_RUNNING_FILE = path.resolve(
@@ -78,6 +78,7 @@ export class ApplicationService implements OnModuleInit {
 			await this.repositoryService.cloneOrUpdateRepo(
 				appEntity.repositoryUrl,
 				appLocalPath,
+				appEntity.branch,
 			);
 
 		const worker = await this.workerThreadsService.runWorker(
@@ -89,6 +90,10 @@ export class ApplicationService implements OnModuleInit {
 		);
 
 		return new Application(worker, appEntity);
+	}
+
+	async updateAppBranch(name: string, branch: string): Promise<UpdateResult> {
+		return this.appService.updateAppBranch(name, branch);
 	}
 
 	async reloadApplicationByName(appName: string): Promise<void> {

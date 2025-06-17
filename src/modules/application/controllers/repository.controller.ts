@@ -8,7 +8,7 @@ import {
 	Post,
 } from '@nestjs/common';
 import { IAccountPayload } from '@suppa/proto-definitions';
-import { RegisterAppDto } from '../dto';
+import { RegisterAppDto, ReloadAppDto } from '../dto';
 import { ApplicationService, AppPermissionsService } from '../../../common';
 
 @Controller('')
@@ -24,7 +24,7 @@ export class AppController {
 		@Headers('token-payload') tokenPayload: string,
 	): Promise<void> {
 		const account: IAccountPayload = JSON.parse(tokenPayload);
-		const { name, repositoryUrl } = body;
+		const { name, repositoryUrl, branch } = body;
 		const { tenant } = account;
 
 		const { create } =
@@ -38,6 +38,7 @@ export class AppController {
 		const appEntity = await this.appRunnerService.createAppEntity({
 			name,
 			repositoryUrl,
+			branch,
 			tenantId: tenant.id,
 			schema: tenant.schema,
 		});
@@ -51,6 +52,7 @@ export class AppController {
 	@Post('reload/:name')
 	async reloadApp(
 		@Param('name') name: string,
+		@Body() body: ReloadAppDto,
 		@Headers('token-payload') tokenPayload: string,
 	): Promise<void> {
 		const account: IAccountPayload = JSON.parse(tokenPayload);
@@ -62,6 +64,10 @@ export class AppController {
 			throw new ForbiddenException(
 				'User does not have permission to reload app',
 			);
+
+		const { branch } = body;
+
+		if (branch) await this.appRunnerService.updateAppBranch(name, branch);
 
 		await this.appRunnerService.reloadApplicationByName(name);
 	}
