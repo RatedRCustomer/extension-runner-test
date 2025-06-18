@@ -5,6 +5,7 @@ import { promisify } from 'util';
 import { round } from 'lodash';
 import esbuild from 'esbuild';
 import path from 'path';
+import fs from 'fs';
 
 const execAsync = promisify(exec);
 const TSCONFIG_PATH = path.join(process.cwd(), 'tsconfig.json');
@@ -71,6 +72,9 @@ export class BuilderService {
 	}
 
 	async downloadPackages(cwd: string, packages: string[]): Promise<string> {
+		const npmrcPath = path.join(cwd, '.npmrc');
+		fs.writeFileSync(npmrcPath, 'enable-pre-post-scripts=true');
+
 		console.log(
 			`[DIAGNOSTICS] Starting package installation in directory: ${cwd}`,
 		);
