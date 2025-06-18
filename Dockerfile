@@ -16,6 +16,7 @@ COPY package.json pnpm-lock.yaml ./
 
 RUN pnpm install
 
+
 FROM node:20.14.0-bullseye AS builder
 
 WORKDIR ./app
@@ -25,9 +26,20 @@ COPY --from=dependencies /app/node_modules ./node_modules
 
 RUN npm run build
 
+
 FROM node:20.14.0-bullseye
 
-RUN apk update && apk add git
+# Оновлюємо репозиторії і встановлюємо системні залежності для нативних модулів
+RUN apt-get update && apt-get install -y \
+    git \
+    build-essential \
+    libcairo2-dev \
+    libpango1.0-dev \
+    libjpeg-dev \
+    libgif-dev \
+    librsvg2-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN npm install -g pnpm
 
 ARG GITLAB_TOKEN
@@ -44,4 +56,4 @@ COPY --from=builder /app/dist ./dist
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=dependencies /app/pnpm-lock.yaml /app/package.json ./
 
-CMD ["/bin/sh", "-c", "npm run start:prod"]
+CMD ["npm", "run", "start:prod"]
