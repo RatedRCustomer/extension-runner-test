@@ -81,34 +81,14 @@ export class BuilderService {
 		try {
 			console.log('[DIAGNOSTICS] Running "pnpm add"...');
 			const installResult = await execAsync(
-				`pnpm config set enable-pre-post-scripts true && pnpm add --unsafe-perm ${packages.join(' ')}`,
+				`pnpm add ${packages.join(' ')}`,
 				{ cwd },
 			);
 			console.log('[DIAGNOSTICS] pnpm add STDOUT:', installResult.stdout);
 			console.error(
-				'[DIAGNOSTICS] pnpm add --unsafe-perm STDERR:',
+				'[DIAGNOSTICS] pnpm add STDERR:',
 				installResult.stderr,
-			); // Log stderr as an error to make it visible
-
-			console.log('[DIAGNOSTICS] Running "pnpm rebuild"...');
-			const rebuildResult = await execAsync(`pnpm rebuild`, { cwd });
-			console.log(
-				'[DIAGNOSTICS] pnpm rebuild STDOUT:',
-				rebuildResult.stdout,
 			);
-			console.error(
-				'[DIAGNOSTICS] pnpm rebuild STDERR:',
-				rebuildResult.stderr,
-			); // Log stderr as an error
-
-			if (installResult.stderr || rebuildResult.stderr) {
-				console.error(
-					'[DIAGNOSTICS] An error was detected in stderr. Throwing exception.',
-				);
-				throw new InternalServerErrorException(
-					installResult.stderr || rebuildResult.stderr,
-				);
-			}
 
 			console.log(
 				'[DIAGNOSTICS] Package installation process completed without throwing an exception.',
@@ -119,7 +99,6 @@ export class BuilderService {
 				'[DIAGNOSTICS] An exception occurred during the execAsync call for package installation:',
 				error,
 			);
-			// Re-throw the error to let the application handle it as before
 			throw error;
 		}
 	}
