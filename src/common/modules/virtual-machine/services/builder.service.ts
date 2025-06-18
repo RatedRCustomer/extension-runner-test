@@ -81,12 +81,12 @@ export class BuilderService {
 		try {
 			console.log('[DIAGNOSTICS] Running "pnpm add"...');
 			const installResult = await execAsync(
-				`pnpm add --unsafe-perm ${packages.join(' ')}`,
+				`pnpm config set enable-pre-post-scripts true && pnpm add --unsafe-perm ${packages.join(' ')}`,
 				{ cwd },
 			);
 			console.log('[DIAGNOSTICS] pnpm add STDOUT:', installResult.stdout);
 			console.error(
-				'[DIAGNOSTICS] pnpm add STDERR:',
+				'[DIAGNOSTICS] pnpm add --unsafe-perm STDERR:',
 				installResult.stderr,
 			); // Log stderr as an error to make it visible
 
