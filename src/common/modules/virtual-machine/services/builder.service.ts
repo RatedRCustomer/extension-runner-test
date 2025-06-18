@@ -71,16 +71,22 @@ export class BuilderService {
 	}
 
 	async downloadPackages(cwd: string, packages: string[]): Promise<string> {
-		const { stdout, stderr } = await execAsync(
+		const installResult = await execAsync(
 			`pnpm add ${packages.join(' ')}`,
 			{
 				cwd,
 			},
 		);
+		const rebuildResult = await execAsync(`pnpm rebuild`, {
+			cwd,
+		});
 
-		if (stderr) throw new InternalServerErrorException(stderr);
+		if (installResult.stderr || rebuildResult.stderr)
+			throw new InternalServerErrorException(
+				installResult.stderr || rebuildResult.stderr,
+			);
 
-		return stdout;
+		return installResult.stdout;
 	}
 
 	async getPackageJson(path: string): Promise<any> {
