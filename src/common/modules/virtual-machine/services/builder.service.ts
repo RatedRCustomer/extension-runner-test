@@ -5,7 +5,6 @@ import { promisify } from 'util';
 import { round } from 'lodash';
 import esbuild from 'esbuild';
 import path from 'path';
-import fs from 'fs';
 
 const execAsync = promisify(exec);
 const TSCONFIG_PATH = path.join(process.cwd(), 'tsconfig.json');
@@ -72,9 +71,6 @@ export class BuilderService {
 	}
 
 	async downloadPackages(cwd: string, packages: string[]): Promise<string> {
-		const npmrcPath = path.join(cwd, '.npmrc');
-		fs.writeFileSync(npmrcPath, 'enable-pre-post-scripts=true');
-
 		console.log(
 			`[DIAGNOSTICS] Starting package installation in directory: ${cwd}`,
 		);
@@ -85,31 +81,33 @@ export class BuilderService {
 		try {
 			console.log('[DIAGNOSTICS] Running "pnpm add"...');
 			const installResult = await execAsync(
-				`pnpm add ${packages.join(' ')}`,
+				`pnpm config set enable-pre-post-scripts true && pnpm add --unsafe-perm ${packages.join(' ')}`,
 				{ cwd },
 			);
 			console.log('[DIAGNOSTICS] pnpm add STDOUT:', installResult.stdout);
 			console.error(
-				'[DIAGNOSTICS] pnpm add STDERR:',
+				'[DIAGNOSTICS] pnpm add --unsafe-perm STDERR:',
 				installResult.stderr,
+			); // Log stderr as an error to make it visible
+
+			console.log('[DIAGNOSTICS] Running "pnpm rebuild"...');
+			const rebuildResult = await execAsync(`pnpm rebuild`, { cwd });
+			console.log(
+				'[DIAGNOSTICS] pnpm rebuild STDOUT:',
+				rebuildResult.stdout,
 			);
+			console.error(
+				'[DIAGNOSTICS] pnpm rebuild STDERR:',
+				rebuildResult.stderr,
+			); // Log stderr as an error
 
-			// console.log('[DIAGNOSTICS] Running "pnpm rebuild"...');
-			// const rebuildResult = await execAsync(`pnpm rebuild`, { cwd });
-			// console.log(
-			// 	'[DIAGNOSTICS] pnpm rebuild STDOUT:',
-			// 	rebuildResult.stdout,
-			// );
-			// console.error(
-			// 	'[DIAGNOSTICS] pnpm rebuild STDERR:',
-			// 	rebuildResult.stderr,
-			// ); // Log stderr as an error
-
-			if (installResult.stderr) {
+			if (installResult.stderr || rebuildResult.stderr) {
 				console.error(
 					'[DIAGNOSTICS] An error was detected in stderr. Throwing exception.',
 				);
-				throw new InternalServerErrorException(installResult.stderr);
+				throw new InternalServerErrorException(
+					installResult.stderr || rebuildResult.stderr,
+				);
 			}
 
 			console.log(
@@ -121,6 +119,7 @@ export class BuilderService {
 				'[DIAGNOSTICS] An exception occurred during the execAsync call for package installation:',
 				error,
 			);
+			// Re-throw the error to let the application handle it as before
 			throw error;
 		}
 	}
