@@ -1,23 +1,111 @@
+image: docker:27.4.1          # базовий образ для всіх job-ів
+
 stages:
-  - deploy
+  - deploy                    # маємо лише етап деплою
 
+#####################
+# Глобальні змінні
+#####################
 variables:
-  CONTAINER_NAME: extension-runner
+  CONTAINER_NAME: extension-runner          # ім’я контейнера
+  VAULT_ADDR: https://vault.suppa.me   # URL вашого Vault
+  VAULT_ROLE: gitlab-suppa                 # роль, створена раніше
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
-  GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9
+  GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9       # приклад build-аргументу
 
-deploy:
+#####################
+# Спільний before_script
+#####################
+#  - встановлюємо jq та Vault CLI один раз перед основною логікою
+#  - idempotent: пропускає, якщо вже є
+before_script:
+  - |
+    command -v jq >/dev/null 2>&1 || {
+      echo "Installing jq…";
+      curl -sSL \
+        https://github.com/jqlang/jq/releases/download/jq-1.7/jq-linux-amd64 \
+        -o /usr/local/bin/jq &&
+      chmod +x /usr/local/bin/jq;
+    }
+  - |
+    command -v vault >/dev/null 2>&1 || {
+      echo "Installing Vault CLI…";
+      curl -sSL \
+        https://releases.hashicorp.com/vault/1.15.6/vault_1.15.6_linux_amd64.zip \
+        -o vault.zip &&
+      unzip -q vault.zip &&
+      install -m0755 vault /usr/local/bin/vault;
+    }
+  - export PATH="/usr/local/bin:/usr/bin:$PATH"   # переконуємось, що нові біни в PATH
+
+#####################
+# DEPLOY → DEVELOP
+#####################
+deploy-to-dev:
   stage: deploy
-  image: docker:27.4.1
-  tags:
-    - test-extension-runner-deploy
+  tags: [extension-runner-deploy]        # runner-тег
+  id_tokens:                   # GitLab видає JWT-токен
+    VAULT_ID_TOKEN:
+      aud: https://vault.suppa.me
   script:
+    # 1. Логін у Vault через JWT
+    - |
+      export VAULT_TOKEN="$(
+        vault write -format=json auth/jwt/login \
+          role=$VAULT_ROLE \
+          jwt=$VAULT_ID_TOKEN \
+        | jq -r '.auth.client_token'
+      )"
+      echo "✅ VAULT_TOKEN отримано (${#VAULT_TOKEN} символів)"
+    # 2. Формуємо шлях KV-v2 і витягуємо секрети у .env
+    - export VAULT_PATH="suppa/${CI_COMMIT_REF_NAME}/extension-runner"
+    - |
+      echo "Читаємо секрети з: $VAULT_PATH"
+      vault kv get -format=json "$VAULT_PATH" | \
+        jq -r '.data.data | to_entries[] |
+               "\(.key)=\(.value|tostring)"' > .env
+    - |
+      grep -q DB_PASSWORD .env || {
+        echo "❌ .env не містить обов’язкових змінних"; cat .env; exit 1; }
+      echo "✅ .env згенеровано"
+    # 3. Build → Run контейнера
     - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
-    - mkdir -p /opt/logs/$CONTAINER_NAME
-    - chmod 777 /opt/logs/$CONTAINER_NAME
-    - docker stop $CONTAINER_NAME || true
-    - docker rm $CONTAINER_NAME || true
-    - docker run -d --name $CONTAINER_NAME --network test-network -p 8090:8090 -p 8091:8091 --env-file .env.sandbox -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME   --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
+    - mkdir -p /opt/logs/$CONTAINER_NAME && chmod 777 /opt/logs/$CONTAINER_NAME
+    - docker stop $CONTAINER_NAME || true && docker rm $CONTAINER_NAME || true
+    - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 -p 8091:8091 --env-file .env -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
+  after_script:
+    - docker system prune -af --volumes
+  only:
+    - develop                  # автоматично для гілки develop
+
+#####################
+# DEPLOY → RELEASE / TEST
+#####################
+deploy-to-test:
+  stage: deploy
+  tags: [test-extension-runner-deploy]   # інший runner-тег
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: https://vault.suppa.me
+  script:
+    - |
+      export VAULT_TOKEN="$(
+        vault write -format=json auth/jwt/login \
+          role=$VAULT_ROLE \
+          jwt=$VAULT_ID_TOKEN \
+        | jq -r '.auth.client_token'
+      )"
+      echo "✅ VAULT_TOKEN отримано для тесту"
+    - export VAULT_PATH="suppa/${CI_COMMIT_REF_NAME}/extension-runner"
+    - |
+      vault kv get -format=json "$VAULT_PATH" | \
+        jq -r '.data.data | to_entries[] |
+               "\(.key)=\(.value|tostring)"' > .env
+    - grep -q DB_PASSWORD .env || { echo ".env incomplete"; exit 1; }
+    - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
+    - mkdir -p /opt/logs/$CONTAINER_NAME && chmod 777 /opt/logs/$CONTAINER_NAME
+    - docker stop $CONTAINER_NAME || true && docker rm $CONTAINER_NAME || true
+    - docker run -d --name $CONTAINER_NAME --network test-network -p 8090:8090 -p 8091:8091 --env-file .env -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
   after_script:
     - docker system prune -af --volumes
   only:
