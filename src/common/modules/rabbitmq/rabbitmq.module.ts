@@ -1,10 +1,10 @@
 import { Logger, Module } from '@nestjs/common';
 import { ExchangeEnum, ExchangeTypeEnum, rabbitConfig } from '../../configs';
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
-import { JobPublisherService } from './services';
+import { AppPermissionsService, JobPublisherService } from './services';
 
 @Module({
-	providers: [JobPublisherService],
+	providers: [JobPublisherService, AppPermissionsService],
 	imports: [
 		RabbitMQModule.forRoot(RabbitMQModule, {
 			uri: rabbitConfig.url,
@@ -26,6 +26,6 @@ import { JobPublisherService } from './services';
 			defaultRpcErrorHandler: (err) => {},
 		}),
 	],
-	exports: [JobPublisherService, RabbitMQModule],
+	exports: [JobPublisherService, RabbitMQModule, AppPermissionsService],
 })
 export class RabbitMqModule {}

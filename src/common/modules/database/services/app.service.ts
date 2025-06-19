@@ -24,6 +24,7 @@ export class AppService {
 				select: {
 					id: true,
 					name: true,
+					branch: true,
 					repositoryUrl: true,
 					tenantId: true,
 					envs: {
