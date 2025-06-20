@@ -1,7 +1,6 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { AmqpConnection, RequestOptions } from '@golevelup/nestjs-rabbitmq';
 import { ExchangeEnum } from '../../../configs';
-import { IAccountPayload } from '@suppa/proto-definitions';
 import { UserAppPermissions } from '../types';
 import {
 	BaseEntity,
@@ -10,6 +9,7 @@ import {
 	DownloadUrlResult,
 	QueryOptions,
 	SelectManyOptions,
+	TokenPayload,
 	UpdateOptions,
 } from '@suppa/sdk';
 import { DeepPartial } from 'typeorm';
@@ -30,7 +30,7 @@ export class AmqpApplicationsService {
 	constructor(private readonly amqpConnection: AmqpConnection) {}
 
 	async getUserAppPermissions(
-		tokenPayload: IAccountPayload,
+		tokenPayload: TokenPayload,
 	): Promise<UserAppPermissions> {
 		return this.amqpRequest<UserAppPermissions>({
 			exchange: ExchangeEnum.Applications,
