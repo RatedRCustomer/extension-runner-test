@@ -9,13 +9,13 @@ import {
 } from '@nestjs/common';
 import { IAccountPayload } from '@suppa/proto-definitions';
 import { RegisterAppDto, ReloadAppDto } from '../dto';
-import { ApplicationService, AppPermissionsService } from '../../../common';
+import { ApplicationService, AmqpApplicationsService } from '../../../common';
 
 @Controller('')
 export class AppController {
 	constructor(
 		private readonly appRunnerService: ApplicationService,
-		private readonly appPermissionsService: AppPermissionsService,
+		private readonly appPermissionsService: AmqpApplicationsService,
 	) {}
 
 	@Post('register')

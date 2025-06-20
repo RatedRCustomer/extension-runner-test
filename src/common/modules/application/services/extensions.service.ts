@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { HookName } from '../types';
-import { QueryOptions } from '@suppa/proto-definitions';
-import { BaseEntity, HookTypeEnum, QueryManager } from '@suppa/sdk';
+import { BaseEntity, HookTypeEnum, QueryOptions } from '@suppa/sdk';
 import { ApplicationService } from './application.service';
 
 @Injectable()
@@ -13,7 +12,7 @@ export class ExtensionsService {
 		query: any,
 		options: QueryOptions,
 	): Promise<any> {
-		const { table, tokenPayload } = options;
+		const { entityName, tokenPayload } = options;
 
 		const methodName =
 			hook === 'select'
@@ -27,7 +26,7 @@ export class ExtensionsService {
 		);
 
 		for (const app of applications) {
-			query = await app.callHook(methodName, table, query, options);
+			query = await app.callHook(methodName, entityName, query, options);
 		}
 
 		return query;
@@ -38,7 +37,7 @@ export class ExtensionsService {
 		result: BaseEntity[],
 		options: QueryOptions,
 	): Promise<BaseEntity[]> {
-		const { table, tokenPayload } = options;
+		const { entityName, tokenPayload } = options;
 
 		const methodName =
 			hook === 'select'
@@ -52,7 +51,12 @@ export class ExtensionsService {
 		);
 
 		for (const app of applications) {
-			result = await app.callHook(methodName, table, result, options);
+			result = await app.callHook(
+				methodName,
+				entityName,
+				result,
+				options,
+			);
 		}
 
 		return result;

@@ -4,8 +4,10 @@ import {
 	MessageService,
 	VirtualMachineService,
 } from './services';
+import { RabbitMqModule } from '../rabbitmq';
 
 @Module({
+	imports: [RabbitMqModule],
 	providers: [VirtualMachineService, BuilderService, MessageService],
 	exports: [VirtualMachineService, MessageService],
 })

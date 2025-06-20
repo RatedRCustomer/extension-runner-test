@@ -10,7 +10,7 @@ import { QueryManager } from '@suppa/sdk';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
-import { JobPublisherService } from '../../rabbitmq';
+import { AmqpJobsService } from '../../rabbitmq';
 import { ApplicationService } from './application.service';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class JobRunnerService {
 		private readonly redisService: RedisService,
 		private readonly jobService: JobService,
 		private readonly lock: RedisLockService,
-		private readonly jobPublisherService: JobPublisherService,
+		private readonly jobPublisherService: AmqpJobsService,
 	) {}
 
 	// public async onApplicationBootstrap(): Promise<void> {

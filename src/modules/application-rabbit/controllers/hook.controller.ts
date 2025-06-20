@@ -11,6 +11,8 @@ import {
 	RabbitQueuesEnum,
 } from '../../../common';
 import { RabbitMqExceptionFilter } from '../rabbitmq-exception.filter';
+import { MessagePropertyHeaders } from 'amqplib';
+import { QueryOptions } from '@suppa/sdk';
 
 const queueOptions: QueueOptions = {
 	messageTtl: 10_000,
@@ -32,18 +34,15 @@ export class HookController {
 		@RabbitPayload()
 		message: { query: any },
 		@RabbitHeader()
-		headers: any,
+		headers: MessagePropertyHeaders,
 	) {
+		const options = this.headersToQueryOptions(headers);
+
 		return {
 			result: await this.extensionsService.beforeQuery(
 				headers.queryType,
 				message.query,
-				{
-					...headers,
-					customData: {
-						counter: headers['counter'],
-					},
-				},
+				options,
 			),
 		};
 	}
@@ -58,22 +57,32 @@ export class HookController {
 	async afterHook(
 		@RabbitPayload()
 		message: {
-			records: any;
+			records: any[];
 		},
 		@RabbitHeader()
-		headers: any,
+		headers: MessagePropertyHeaders,
 	) {
+		const options = this.headersToQueryOptions(headers);
+
 		return {
 			result: await this.extensionsService.afterQuery(
 				headers.queryType,
 				message.records,
-				{
-					...headers,
-					customData: {
-						counter: headers['counter'],
-					},
-				},
+				options,
 			),
+		};
+	}
+
+	private headersToQueryOptions(
+		headers: MessagePropertyHeaders,
+	): QueryOptions {
+		return {
+			tokenPayload: JSON.parse(headers['token-payload']),
+			customData: JSON.parse(headers['custom-data'] || '{}'),
+			entityName: headers['entity-name'],
+			traceId: headers['trace-id'],
+			timezone: headers['x-timezone'],
+			sudo: Boolean(headers['sudo']),
 		};
 	}
 }
