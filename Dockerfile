@@ -12,9 +12,7 @@ RUN apt-get update && apt-get install -y \
     librsvg2-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/106/packages/npm/" > ~/.npmrc && \
-    echo "//git.modern-expo.com/api/v4/projects/106/packages/npm/:_authToken=${GITLAB_TOKEN}" >> ~/.npmrc && \
-    echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/114/packages/npm/" >> ~/.npmrc && \
+RUN echo "@suppa:registry=https://git.modern-expo.com/api/v4/projects/114/packages/npm/" > ~/.npmrc && \
     echo "//git.modern-expo.com/api/v4/projects/114/packages/npm/:_authToken=${GITLAB_TOKEN}" >> ~/.npmrc
 
 WORKDIR ./app

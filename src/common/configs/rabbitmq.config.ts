@@ -18,7 +18,8 @@ export enum RabbitQueuesEnum {
 export enum ExchangeEnum {
 	JobScheduler = 'extension-runner-job-scheduler',
 	QueryHooks = 'query-hooks',
-	App = 'app',
+	Applications = 'applications',
+	EntityBuilder = 'entity-builder',
 }
 
 export enum ExchangeTypeEnum {

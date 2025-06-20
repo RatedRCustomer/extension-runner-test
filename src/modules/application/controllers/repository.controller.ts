@@ -7,15 +7,15 @@ import {
 	Param,
 	Post,
 } from '@nestjs/common';
-import { IAccountPayload } from '@suppa/proto-definitions';
 import { RegisterAppDto, ReloadAppDto } from '../dto';
-import { ApplicationService, AppPermissionsService } from '../../../common';
+import { ApplicationService, AmqpApplicationsService } from '../../../common';
+import { TokenPayload } from '@suppa/sdk';
 
 @Controller('')
 export class AppController {
 	constructor(
 		private readonly appRunnerService: ApplicationService,
-		private readonly appPermissionsService: AppPermissionsService,
+		private readonly appPermissionsService: AmqpApplicationsService,
 	) {}
 
 	@Post('register')
@@ -23,7 +23,7 @@ export class AppController {
 		@Body() body: RegisterAppDto,
 		@Headers('token-payload') tokenPayload: string,
 	): Promise<void> {
-		const account: IAccountPayload = JSON.parse(tokenPayload);
+		const account: TokenPayload = JSON.parse(tokenPayload);
 		const { name, repositoryUrl, branch } = body;
 		const { tenant } = account;
 
@@ -55,7 +55,7 @@ export class AppController {
 		@Body() body: ReloadAppDto,
 		@Headers('token-payload') tokenPayload: string,
 	): Promise<void> {
-		const account: IAccountPayload = JSON.parse(tokenPayload);
+		const account: TokenPayload = JSON.parse(tokenPayload);
 
 		const { reload } =
 			await this.appPermissionsService.getUserAppPermissions(account);
@@ -77,7 +77,7 @@ export class AppController {
 		@Param('name') name: string,
 		@Headers('token-payload') tokenPayload: string,
 	): Promise<void> {
-		const account: IAccountPayload = JSON.parse(tokenPayload);
+		const account: TokenPayload = JSON.parse(tokenPayload);
 
 		const { remove } =
 			await this.appPermissionsService.getUserAppPermissions(account);

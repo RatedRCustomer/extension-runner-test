@@ -1,0 +1,146 @@
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { AmqpConnection, RequestOptions } from '@golevelup/nestjs-rabbitmq';
+import { ExchangeEnum } from '../../../configs';
+import { UserAppPermissions } from '../types';
+import {
+	BaseEntity,
+	Conditions,
+	DownloadUrlOptions,
+	DownloadUrlResult,
+	QueryOptions,
+	SelectManyOptions,
+	TokenPayload,
+	UpdateOptions,
+} from '@suppa/sdk';
+import { DeepPartial } from 'typeorm';
+
+const MESSAGE_TIMEOUT = 10_000;
+
+enum QueryRoutingKey {
+	Select = 'data.select',
+	Update = 'data.update',
+	Insert = 'data.insert',
+	Remove = 'data.remove',
+	Restore = 'data.restore',
+	Permissions = 'permissions',
+}
+
+@Injectable()
+export class AmqpApplicationsService {
+	constructor(private readonly amqpConnection: AmqpConnection) {}
+
+	async getUserAppPermissions(
+		tokenPayload: TokenPayload,
+	): Promise<UserAppPermissions> {
+		return this.amqpRequest<UserAppPermissions>({
+			exchange: ExchangeEnum.Applications,
+			routingKey: QueryRoutingKey.Permissions,
+			timeout: MESSAGE_TIMEOUT,
+			payload: tokenPayload,
+		});
+	}
+
+	async select<Entity extends BaseEntity = any>(
+		selectOptions: SelectManyOptions<Entity>,
+		queryOptions: QueryOptions,
+	): Promise<Entity[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.Select,
+			timeout: MESSAGE_TIMEOUT,
+			payload: selectOptions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async update<Entity extends BaseEntity = any>(
+		updateOptions: UpdateOptions<Entity>,
+		queryOptions: QueryOptions,
+	): Promise<Entity[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.Update,
+			timeout: MESSAGE_TIMEOUT,
+			payload: updateOptions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async insert<Entity extends BaseEntity = any>(
+		entities: DeepPartial<Entity>,
+		queryOptions: QueryOptions,
+	): Promise<(DeepPartial<Entity> & { id: number; createdAt: string })[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.Insert,
+			timeout: MESSAGE_TIMEOUT,
+			payload: entities,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async remove<Entity extends BaseEntity = any>(
+		conditions: Conditions<Entity>,
+		queryOptions: QueryOptions,
+	): Promise<Pick<DeepPartial<Entity>, 'id' | 'updatedAt' | 'deletedAt'>[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.Remove,
+			timeout: MESSAGE_TIMEOUT,
+			payload: conditions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async restore<Entity extends BaseEntity = any>(
+		conditions: Conditions<Entity>,
+		queryOptions: QueryOptions,
+	): Promise<Pick<DeepPartial<Entity>, 'id' | 'updatedAt'>[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.Restore,
+			timeout: MESSAGE_TIMEOUT,
+			payload: conditions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async genDownloadLink(
+		downloadUrls: DownloadUrlOptions[],
+		queryOptions: QueryOptions,
+	): Promise<DownloadUrlResult[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.Restore,
+			timeout: MESSAGE_TIMEOUT,
+			payload: downloadUrls,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	private queryOptionsToHeaders(queryOptions: QueryOptions) {
+		const { tokenPayload, sudo, traceId, entityName, customData } =
+			queryOptions;
+
+		return {
+			'token-payload': JSON.stringify(tokenPayload),
+			'custom-data': JSON.stringify(customData),
+			'entity-name': entityName,
+			'trace-id': traceId,
+			sudo,
+		};
+	}
+
+	private async amqpRequest<T>(requestOptions: RequestOptions): Promise<T> {
+		const response: { error?: any; result: T } =
+			await this.amqpConnection.request(requestOptions);
+
+		if (response.error)
+			throw new HttpException(
+				response.error,
+				response.error.statusCode || HttpStatus.INTERNAL_SERVER_ERROR,
+			);
+
+		return response.result;
+	}
+}
