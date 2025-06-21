@@ -22,6 +22,7 @@ enum QueryRoutingKey {
 	Insert = 'data.insert',
 	Remove = 'data.remove',
 	Restore = 'data.restore',
+	GetDownloadLink = 'get-download-link',
 	Permissions = 'permissions',
 }
 
@@ -105,13 +106,13 @@ export class AmqpApplicationsService {
 		});
 	}
 
-	async genDownloadLink(
+	async getDownloadLink(
 		downloadUrls: DownloadUrlOptions[],
 		queryOptions: QueryOptions,
 	): Promise<DownloadUrlResult[]> {
 		return this.amqpRequest({
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.Restore,
+			routingKey: QueryRoutingKey.GetDownloadLink,
 			timeout: MESSAGE_TIMEOUT,
 			payload: downloadUrls,
 			headers: this.queryOptionsToHeaders(queryOptions),
