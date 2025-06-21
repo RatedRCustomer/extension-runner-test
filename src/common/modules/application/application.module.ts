@@ -9,9 +9,10 @@ import {
 import { DatabaseModule } from '../database';
 import { RabbitMqModule } from '../rabbitmq';
 import { GitModule } from '../git';
+import { CacheModule } from '../cache';
 
 @Module({
-	imports: [DatabaseModule, GitModule, RabbitMqModule],
+	imports: [DatabaseModule, GitModule, RabbitMqModule, CacheModule],
 	providers: [
 		WorkerThreadsService,
 		ApplicationService,

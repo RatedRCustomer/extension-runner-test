@@ -13,6 +13,8 @@ import {
 	UpdateOptions,
 } from '@suppa/sdk';
 import { DeepPartial } from 'typeorm';
+import { CacheService } from '../../cache';
+import { isNumber } from 'class-validator';
 
 const MESSAGE_TIMEOUT = 10_000;
 
@@ -28,7 +30,10 @@ enum QueryRoutingKey {
 
 @Injectable()
 export class AmqpApplicationsService {
-	constructor(private readonly amqpConnection: AmqpConnection) {}
+	constructor(
+		private readonly amqpConnection: AmqpConnection,
+		private readonly cacheService: CacheService,
+	) {}
 
 	async getUserAppPermissions(
 		tokenPayload: TokenPayload,
@@ -45,13 +50,34 @@ export class AmqpApplicationsService {
 		selectOptions: SelectManyOptions<Entity>,
 		queryOptions: QueryOptions,
 	): Promise<Entity[]> {
-		return this.amqpRequest({
+		const cacheTimeout = isNumber(selectOptions.cache)
+			? selectOptions.cache
+			: undefined;
+		const cacheKey = cacheTimeout
+			? this.cacheService.getHashKey({
+					selectOptions,
+					queryOptions,
+				})
+			: undefined;
+		const cachedResult = cacheKey
+			? await this.cacheService.get<Entity[]>(cacheKey)
+			: undefined;
+
+		if (cachedResult) return cachedResult;
+
+		const result = await this.amqpRequest<Entity[]>({
 			exchange: ExchangeEnum.EntityBuilder,
 			routingKey: QueryRoutingKey.Select,
 			timeout: MESSAGE_TIMEOUT,
 			payload: selectOptions,
 			headers: this.queryOptionsToHeaders(queryOptions),
 		});
+
+		if (cacheTimeout && cacheKey) {
+			await this.cacheService.set(cacheKey, result, cacheTimeout);
+		}
+
+		return result;
 	}
 
 	async update<Entity extends BaseEntity = any>(

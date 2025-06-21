@@ -1,43 +1,84 @@
-import { Injectable } from '@nestjs/common';
-import { simpleGit, SimpleGitOptions } from 'simple-git';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { simpleGit, SimpleGit } from 'simple-git';
 import { round } from 'lodash';
 import fs from 'fs';
 
-/**
- * Service for managing repository operations such as cloning or updating a repository.
- */
 @Injectable()
 export class RepositoryService {
-	/**
-	 * Clones or updates a repository based on the provided parameters. If the local directory exists, it pulls the latest changes from the specified branch. Otherwise, it clones the repository into the local directory.
-	 *
-	 * @param {string} repoPath - The URL or path of the repository to clone or update.
-	 * @param {string} localDir - The local directory where the repository will be cloned or updated.
-	 * @param {string} [branch] - The branch to be cloned or updated. Defaults to the repository's default branch if not provided.
-	 * @return {Promise<number>} The time taken to complete the operation, measured in milliseconds, rounded to three decimal places.
-	 */
 	async cloneOrUpdateRepo(
 		repoPath: string,
 		localDir: string,
 		branch?: string,
 	): Promise<number> {
 		const start = performance.now();
+		const git = simpleGit();
 
-		const gitOptions: Partial<SimpleGitOptions> = {};
-		const git = simpleGit(gitOptions);
-
-		// Перевірка існування каталогу
 		if (fs.existsSync(localDir)) {
 			await git.cwd(localDir);
-			if (branch) await git.checkout(branch);
-			await git.pull('origin');
+			await this.updateExistingRepo(git, branch);
 		} else {
-			const cloneOptions = branch
-				? [`--branch`, branch, `--single-branch`]
-				: [];
-			await git.clone(repoPath, localDir, cloneOptions);
+			await this.cloneRepo(git, repoPath, localDir, branch);
 		}
 
 		return round(performance.now() - start, 3);
+	}
+
+	private async updateExistingRepo(git: SimpleGit, branch?: string) {
+		await git.fetch(['--all']);
+		const localBranches = await git.branchLocal();
+		const remoteBranches = await git.branch(['-r']);
+
+		const currentBranch = localBranches.current;
+
+		await this.handleBranchChange(
+			git,
+			branch || currentBranch,
+			currentBranch,
+			localBranches.all,
+			remoteBranches.all,
+		);
+	}
+
+	private async handleBranchChange(
+		git: SimpleGit,
+		branch: string,
+		currentBranch: string,
+		localBranches: string[],
+		remoteBranches: string[],
+	) {
+		if (currentBranch === branch) {
+			await git.pull('origin', branch);
+		} else if (localBranches.includes(branch)) {
+			await this.checkoutLocalBranch(git, branch);
+		} else if (remoteBranches.includes(`origin/${branch}`)) {
+			await this.checkoutRemoteBranch(git, branch);
+		} else {
+			throw new BadRequestException(
+				`Remote branch origin/${branch} not found: ${remoteBranches.join(', ')}`,
+			);
+		}
+	}
+
+	private async checkoutLocalBranch(git: SimpleGit, branch: string) {
+		await git.reset(['--hard']);
+		await git.clean('f', ['-d']);
+		await git.checkout(branch);
+		await git.pull('origin', branch);
+	}
+
+	private async checkoutRemoteBranch(git: SimpleGit, branch: string) {
+		await git.reset(['--hard']);
+		await git.clean('f', ['-d']);
+		await git.checkout(['-B', branch, `origin/${branch}`]);
+	}
+
+	private async cloneRepo(
+		git: SimpleGit,
+		repoPath: string,
+		localDir: string,
+		branch?: string,
+	) {
+		const cloneOptions = branch ? [`--branch`, branch] : [];
+		await git.clone(repoPath, localDir, cloneOptions);
 	}
 }
