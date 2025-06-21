@@ -1,42 +1,36 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { DeepPartial } from 'typeorm';
-import {
-	JobEntity,
-	JobService,
-	RedisLockService,
-	RedisService,
-} from '../../database';
-import { QueryManager } from '@suppa/sdk';
+import { JobEntity, JobService } from '../../database';
 import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
 import { AmqpJobsService } from '../../rabbitmq';
 import { ApplicationService } from './application.service';
+import { CacheService, RedisLockService, RedisService } from '../../cache';
 
 @Injectable()
 export class JobRunnerService {
 	constructor(
-		private readonly applicationService: ApplicationService,
-		private readonly redisService: RedisService,
+		// private readonly applicationService: ApplicationService,
+		private readonly cacheService: CacheService,
 		private readonly jobService: JobService,
-		private readonly lock: RedisLockService,
+		// private readonly lock: RedisLockService,
 		private readonly jobPublisherService: AmqpJobsService,
 	) {}
 
-	// public async onApplicationBootstrap(): Promise<void> {
-	// 	const jobs = await this.jobService.getAllActiveJobs();
-	//
-	// 	jobs.forEach((job) => this.scheduleJob(job));
-	// }
+	public async onApplicationBootstrap(): Promise<void> {
+		const jobs = await this.jobService.getAllActiveJobs();
+
+		jobs.forEach((job) => this.scheduleJob(job));
+	}
 
 	public async getJobs(): Promise<JobExtended[]> {
 		const jobs = await this.jobService.getNotRemovedJobs();
 
 		return Promise.all(
 			jobs.map(async (job) => {
-				const lastStart = await this.redisService.hGet(
-					REDIS_KEY.JOBS_LAST_START,
-					getJobUniqName(job.id),
+				const lastStart = await this.cacheService.get<string>(
+					`${REDIS_KEY.JOBS_LAST_START}_${this.getJobUniqName(job.id)}`,
 				);
 
 				return {
@@ -101,7 +95,7 @@ export class JobRunnerService {
 	}
 
 	public cancelJob(jobId: number): void {
-		const uniqJobName = getJobUniqName(jobId);
+		const uniqJobName = this.getJobUniqName(jobId);
 		schedule.scheduledJobs[uniqJobName].cancel();
 	}
 
@@ -109,7 +103,7 @@ export class JobRunnerService {
 		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name'>,
 	): void {
 		const { app, id, interval, name } = job;
-		const jobUniqName = getJobUniqName(id);
+		const jobUniqName = this.getJobUniqName(id);
 
 		// const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
 		// 	app.tenantId,
@@ -140,7 +134,8 @@ export class JobRunnerService {
 	}
 
 	private isJobScheduled(jobId: number): boolean {
-		const uniqJobName = getJobUniqName(jobId);
+		const uniqJobName = this.getJobUniqName(jobId);
+
 		return !!schedule.scheduledJobs[uniqJobName];
 	}
 
@@ -170,7 +165,8 @@ export class JobRunnerService {
 	}
 
 	private rescheduleJob(jobId: number, interval: string): void {
-		const rescheduledJob = schedule.scheduledJobs[getJobUniqName(jobId)];
+		const rescheduledJob =
+			schedule.scheduledJobs[this.getJobUniqName(jobId)];
 
 		schedule.rescheduleJob(rescheduledJob, interval);
 	}
@@ -184,8 +180,8 @@ export class JobRunnerService {
 
 		return jobInvocation.getTime() - startTime;
 	}
-}
 
-function getJobUniqName(jobId: number): string {
-	return `job-${jobId}`;
+	private getJobUniqName(jobId: number): string {
+		return `job-${jobId}`;
+	}
 }
