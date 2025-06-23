@@ -13,25 +13,19 @@ export class RedisLockService {
 		]);
 	}
 
-	/**
-	 * @param lockName
-	 * @param timeout
-	 * @param fn - function to execute if lock is released
-	 */
 	public async lock(
 		lockName: string,
-		timeout: number,
-		fn: () => void,
+		milliseconds: number,
+		callback: () => void | Promise<void>,
 	): Promise<void> {
 		try {
-			await this.redlock.acquire([lockName], timeout);
-			fn();
+			await this.redlock.acquire(lockName, milliseconds);
+
+			await callback();
 		} catch (error) {
-			if (error instanceof Redlock.LockError) {
-				Logger.warn(`Job "${lockName}" is locked`, 'RedisLock');
-			} else {
-				throw error;
-			}
+			if (!(error instanceof Redlock.LockError)) throw error;
+
+			Logger.warn(`Job "${lockName}" is locked`, 'RedisLock');
 		}
 	}
 }

@@ -1,11 +1,13 @@
 import { Logger, Module } from '@nestjs/common';
 import { ExchangeEnum, ExchangeTypeEnum, rabbitConfig } from '../../configs';
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
-import { AppPermissionsService, JobPublisherService } from './services';
+import { AmqpApplicationsService, AmqpJobsService } from './services';
+import { CacheModule } from '../cache';
 
 @Module({
-	providers: [JobPublisherService, AppPermissionsService],
+	providers: [AmqpJobsService, AmqpApplicationsService],
 	imports: [
+		CacheModule,
 		RabbitMQModule.forRoot(RabbitMQModule, {
 			uri: rabbitConfig.url,
 			enableControllerDiscovery: true,
@@ -22,10 +24,20 @@ import { AppPermissionsService, JobPublisherService } from './services';
 					type: ExchangeTypeEnum.Direct,
 					createExchangeIfNotExists: true,
 				},
+				{
+					name: ExchangeEnum.EntityBuilder,
+					type: ExchangeTypeEnum.Direct,
+					createExchangeIfNotExists: true,
+				},
+				{
+					name: ExchangeEnum.Applications,
+					type: ExchangeTypeEnum.Direct,
+					createExchangeIfNotExists: true,
+				},
 			],
 			defaultRpcErrorHandler: (err) => {},
 		}),
 	],
-	exports: [JobPublisherService, RabbitMQModule, AppPermissionsService],
+	exports: [AmqpJobsService, RabbitMQModule, AmqpApplicationsService],
 })
 export class RabbitMqModule {}

@@ -4,7 +4,7 @@ import { JobMessage, JobProps, JobSchedulerType } from '../types';
 import { ExchangeEnum } from '../../../configs';
 
 @Injectable()
-export class JobPublisherService {
+export class AmqpJobsService {
 	constructor(private readonly amqpConnection: AmqpConnection) {}
 
 	public async scheduleJob(jobProps: JobProps): Promise<boolean> {

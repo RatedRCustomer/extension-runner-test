@@ -4,10 +4,6 @@ import { AppEntity, AppService } from '../../database';
 import { Application } from '../application';
 import { RepositoryService } from '../../git';
 import path from 'path';
-import { GrpcUtil } from '@suppa/sdk';
-import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
-import { entityBuilderDefinition } from '@suppa/proto-definitions';
-import { entityBuilderConfig } from '../../../configs';
 import { isInt } from 'class-validator';
 import { DeepPartial, UpdateResult } from 'typeorm';
 
@@ -19,23 +15,13 @@ const WORKER_THREADS_RUNNING_FILE = path.resolve(
 
 @Injectable()
 export class ApplicationService implements OnModuleInit {
-	readonly grpcClient: GrpcUtil;
 	private applications: Map<number, Application[] | undefined> = new Map();
 
 	constructor(
 		private readonly workerThreadsService: WorkerThreadsService,
 		private readonly repositoryService: RepositoryService,
 		private readonly appService: AppService,
-	) {
-		const gRPC = loadPackageDefinition(entityBuilderDefinition)
-			.entity_data as any;
-		const client = new gRPC.EntityDataService(
-			entityBuilderConfig.url,
-			credentials.createInsecure(),
-		);
-
-		this.grpcClient = new GrpcUtil({ client });
-	}
+	) {}
 
 	async onModuleInit() {
 		console.group('App starting:');

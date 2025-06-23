@@ -29,6 +29,7 @@ export class CustomRequestController {
 
 		const tokenPayload = JSON.parse(headers['token-payload'] as string);
 		const traceId = headers['trace-id'] as string;
+		const timezone = headers['x-timezone'] as string;
 		const url = params['*'] as string;
 
 		params['*'] = undefined;
@@ -39,9 +40,9 @@ export class CustomRequestController {
 			request,
 			{
 				tokenPayload,
-				schema: tokenPayload.tenant.schema,
 				traceId,
-				table: '',
+				entityName: 'not init',
+				timezone,
 			},
 		);
 	}

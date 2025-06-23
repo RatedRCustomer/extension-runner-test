@@ -5,9 +5,8 @@ import {
 	InternalServerErrorException,
 	Logger,
 } from '@nestjs/common';
-import { HookTypeEnum, MethodTypeEnum } from '@suppa/sdk';
+import { HookTypeEnum, MethodTypeEnum, QueryOptions } from '@suppa/sdk';
 import crypto from 'crypto';
-import { QueryOptions } from '@suppa/proto-definitions';
 
 export class Application {
 	readonly worker: Worker;
