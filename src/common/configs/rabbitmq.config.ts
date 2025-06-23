@@ -1,4 +1,11 @@
+import { validateStringEnv } from '../utils';
+
 const { env } = process;
+
+validateStringEnv('RABBIT_USER ', env.RABBIT_USER);
+validateStringEnv('RABBIT_PASSWORD ', env.RABBIT_PASSWORD);
+validateStringEnv('RABBIT_HOST ', env.RABBIT_HOST);
+validateStringEnv('RABBIT_PORT ', env.RABBIT_PORT);
 
 export const rabbitConfig = {
 	// vhost: env.RABBIT_VHOST,
