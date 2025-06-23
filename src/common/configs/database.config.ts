@@ -1,8 +1,15 @@
 import { DataSourceOptions } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { redisConfig } from './redis.config';
+import { validateStringEnv } from '../utils';
 
 const env = process.env;
+
+validateStringEnv('DB_HOST', env.DB_HOST);
+validateStringEnv('DB_PORT', env.DB_PORT);
+validateStringEnv('DB_USER', env.DB_USER);
+validateStringEnv('DB_PASSWORD', env.DB_PASSWORD);
+validateStringEnv('DB_DATABASE', env.DB_DATABASE);
 
 export const databaseConfig: DataSourceOptions = {
 	type: 'postgres',
