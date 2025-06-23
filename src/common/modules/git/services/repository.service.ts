@@ -46,6 +46,9 @@ export class RepositoryService {
 		localBranches: string[],
 		remoteBranches: string[],
 	) {
+		await git.reset(['--hard']);
+		await git.clean('f', ['-d']);
+
 		if (currentBranch === branch) {
 			await git.pull('origin', branch);
 		} else if (localBranches.includes(branch)) {
@@ -60,15 +63,11 @@ export class RepositoryService {
 	}
 
 	private async checkoutLocalBranch(git: SimpleGit, branch: string) {
-		await git.reset(['--hard']);
-		await git.clean('f', ['-d']);
 		await git.checkout(branch);
 		await git.pull('origin', branch);
 	}
 
 	private async checkoutRemoteBranch(git: SimpleGit, branch: string) {
-		await git.reset(['--hard']);
-		await git.clean('f', ['-d']);
 		await git.checkout(['-B', branch, `origin/${branch}`]);
 	}
 
