@@ -101,7 +101,7 @@ export class AmqpApplicationsService {
 			exchange: ExchangeEnum.EntityBuilder,
 			routingKey: QueryRoutingKey.Insert,
 			timeout: MESSAGE_TIMEOUT,
-			payload: entities,
+			payload: { fields: entities },
 			headers: this.queryOptionsToHeaders(queryOptions),
 		});
 	}
