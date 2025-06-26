@@ -145,6 +145,39 @@ export class AmqpApplicationsService {
 		});
 	}
 
+	async createAccount(
+		accountOptions: AccountOptions,
+		queryOptions: QueryOptions,
+	) {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.AuthService,
+			routingKey: QueryRoutingKey.CreateAccount,
+			timeout: MESSAGE_TIMEOUT,
+			payload: accountOptions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async isAccountExist(username: string, queryOptions: QueryOptions) {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.AuthService,
+			routingKey: QueryRoutingKey.IsExistAccount,
+			timeout: MESSAGE_TIMEOUT,
+			payload: { username },
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async addExistAccount(username: string, queryOptions: QueryOptions) {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.AuthService,
+			routingKey: QueryRoutingKey.AddExistAccount,
+			timeout: MESSAGE_TIMEOUT,
+			payload: { username },
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
 	private queryOptionsToHeaders(queryOptions: QueryOptions) {
 		const { tokenPayload, sudo, traceId, entityName, customData } =
 			queryOptions;
