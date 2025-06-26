@@ -4,6 +4,14 @@ import { AppModule } from './app.module';
 import { InternalServerErrorException } from '@nestjs/common';
 import * as process from 'node:process';
 
+process.on('uncaughtException', (err: Error) => {
+	console.error({ message: err.message, name: err.name }, err.stack);
+});
+
+process.on('unhandledRejection', (err: Error) => {
+	console.error({ message: err.message, name: err.name }, err.stack);
+});
+
 const bootstrap = async (): Promise<void> => {
 	try {
 		if (isMainThread) throw new Error('Main Thread');
