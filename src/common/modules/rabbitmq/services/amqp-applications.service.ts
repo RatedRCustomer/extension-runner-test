@@ -11,6 +11,7 @@ import {
 	SelectManyOptions,
 	TokenPayload,
 	UpdateOptions,
+	AccountOptions,
 } from '@suppa/sdk';
 import { DeepPartial } from 'typeorm';
 import { CacheService } from '../../cache';
@@ -26,6 +27,9 @@ enum QueryRoutingKey {
 	Restore = 'data.restore',
 	GetDownloadLink = 'get-download-link',
 	Permissions = 'permissions',
+	CreateAccount = 'create-account',
+	AddExistAccount = 'add-exist-account',
+	IsExistAccount = 'is-exist-account',
 }
 
 @Injectable()

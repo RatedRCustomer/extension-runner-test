@@ -27,6 +27,7 @@ export enum ExchangeEnum {
 	QueryHooks = 'query-hooks',
 	Applications = 'applications',
 	EntityBuilder = 'entity-builder',
+	AuthService = 'auth-service',
 }
 
 export enum ExchangeTypeEnum {
