@@ -34,6 +34,11 @@ import { CacheModule } from '../cache';
 					type: ExchangeTypeEnum.Direct,
 					createExchangeIfNotExists: true,
 				},
+				{
+					name: ExchangeEnum.AuthService,
+					type: ExchangeTypeEnum.Direct,
+					createExchangeIfNotExists: true,
+				},
 			],
 			defaultRpcErrorHandler: (err) => {},
 		}),
