@@ -29,7 +29,7 @@ enum QueryRoutingKey {
 	Permissions = 'permissions',
 	CreateAccount = 'create-account',
 	AddExistAccount = 'add-exist-account',
-	IsExistAccount = 'is-exist-account',
+	IsAccountExists = 'is-account-exists',
 }
 
 @Injectable()
@@ -162,10 +162,10 @@ export class AmqpApplicationsService {
 		});
 	}
 
-	async isAccountExist(username: string, queryOptions: QueryOptions) {
+	async isAccountExists(username: string, queryOptions: QueryOptions) {
 		return this.amqpRequest({
 			exchange: ExchangeEnum.AuthService,
-			routingKey: QueryRoutingKey.IsExistAccount,
+			routingKey: QueryRoutingKey.IsAccountExists,
 			timeout: MESSAGE_TIMEOUT,
 			payload: { username },
 			headers: this.queryOptionsToHeaders(queryOptions),
