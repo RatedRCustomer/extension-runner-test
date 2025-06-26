@@ -2,7 +2,14 @@ import { parentPort, isMainThread } from 'worker_threads';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { InternalServerErrorException } from '@nestjs/common';
-import * as process from 'node:process';
+
+process.on('uncaughtException', (err: Error) => {
+	console.error({ message: err.message, name: err.name }, err.stack);
+});
+
+process.on('unhandledRejection', (err: Error) => {
+	console.error({ message: err.message, name: err.name }, err.stack);
+});
 
 process.on('uncaughtException', (err: Error) => {
 	console.error({ message: err.message, name: err.name }, err.stack);
