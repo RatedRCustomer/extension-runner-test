@@ -11,14 +11,6 @@ process.on('unhandledRejection', (err: Error) => {
 	console.error({ message: err.message, name: err.name }, err.stack);
 });
 
-process.on('uncaughtException', (err: Error) => {
-	console.error({ message: err.message, name: err.name }, err.stack);
-});
-
-process.on('unhandledRejection', (err: Error) => {
-	console.error({ message: err.message, name: err.name }, err.stack);
-});
-
 const bootstrap = async (): Promise<void> => {
 	try {
 		if (isMainThread) throw new Error('Main Thread');
