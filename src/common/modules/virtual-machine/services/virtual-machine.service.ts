@@ -40,7 +40,9 @@ export class VirtualMachineService implements OnModuleInit {
 
 		if (!handler) return inputData;
 
-		const { tokenPayload, traceId } = options;
+		const { tokenPayload, traceId, customData } = options;
+
+		const context = customData?.context;
 
 		const manager = new QueryManager(this.amqpApplicationsService, {
 			...options,
@@ -48,6 +50,7 @@ export class VirtualMachineService implements OnModuleInit {
 		});
 		const request = {
 			manager,
+			context,
 			account: {
 				id: tokenPayload.accountId,
 			},
