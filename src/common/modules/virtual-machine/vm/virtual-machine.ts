@@ -229,6 +229,9 @@ export class VirtualMachine {
 				case 12: // @Result() - extension
 					args[index] = req.result;
 					break;
+				case 15: // @Context() - extension
+					args[index] = req.context;
+					break;
 				default:
 					args[index] = undefined;
 			}
@@ -437,5 +440,6 @@ interface Sandbox {
 		metadata: any;
 		hook: { methodName: string; propertyMetadata: any };
 	}[];
+
 	[key: string]: any;
 }
