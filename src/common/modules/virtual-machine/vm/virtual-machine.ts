@@ -2,6 +2,7 @@ import 'tsconfig-paths/register';
 import { createContext, Script } from 'vm';
 import {
 	EXTENSION_METADATA_KEY,
+	ExtensionMetadata,
 	HOOK_METADATA_KEY,
 	HookTypeEnum,
 	JOB_HOOK_METADATA_KEY,
@@ -100,7 +101,7 @@ export class VirtualMachine {
 		}[] = [];
 
 		for (const ext of this.sandbox.extensions) {
-			if (ext.metadata.table !== table) continue;
+			if (this.skipExtension(ext.metadata, table)) continue;
 
 			const method = ext[hookName];
 
@@ -418,6 +419,19 @@ export class VirtualMachine {
 			
 			bootstrap()
 		`;
+	}
+
+	private skipExtension(
+		extMetadata: ExtensionMetadata,
+		table: string,
+	): boolean {
+		const notSubscribe =
+			extMetadata.subscribe?.length &&
+			!extMetadata.subscribe.includes(table);
+
+		const isException = extMetadata.excepts?.includes(table);
+
+		return Boolean(notSubscribe || isException);
 	}
 }
 
