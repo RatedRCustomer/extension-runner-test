@@ -222,7 +222,7 @@ export class VirtualMachine {
 					args[index] = data ? req.session?.[data] : req.session;
 					break;
 				case 9: // @Account()
-					args[index] = req.account;
+					args[index] = data ? req.account?.[data] : req.account;
 					break;
 				case 10: // @Manager()
 					args[index] = req.manager;
@@ -231,7 +231,7 @@ export class VirtualMachine {
 					args[index] = req.result;
 					break;
 				case 15: // @Context() - extension
-					args[index] = req.context;
+					args[index] = data ? req.context?.[data] : req.context;
 					break;
 				default:
 					args[index] = undefined;
