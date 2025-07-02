@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { HookName } from '../types';
-import { BaseEntity, HookTypeEnum, QueryOptions } from '@suppa/sdk';
+import { afterHookToFuncMap, beforeHookToFuncMap, HookName } from '../types';
+import { BaseEntity, QueryOptions } from '@suppa/sdk';
 import { ApplicationService } from './application.service';
 
 @Injectable()
@@ -14,12 +14,7 @@ export class ExtensionsService {
 	): Promise<any> {
 		const { entityName, tokenPayload } = options;
 
-		const methodName =
-			hook === 'select'
-				? HookTypeEnum.BeforeSelect
-				: hook === 'insert'
-					? HookTypeEnum.BeforeInsert
-					: HookTypeEnum.BeforeUpdate;
+		const methodName = beforeHookToFuncMap[hook];
 
 		const applications = this.applicationService.getApplicationsByTenantId(
 			tokenPayload.tenant.id,
@@ -39,12 +34,7 @@ export class ExtensionsService {
 	): Promise<BaseEntity[]> {
 		const { entityName, tokenPayload } = options;
 
-		const methodName =
-			hook === 'select'
-				? HookTypeEnum.AfterSelect
-				: hook === 'insert'
-					? HookTypeEnum.AfterInsert
-					: HookTypeEnum.AfterUpdate;
+		const methodName = afterHookToFuncMap[hook];
 
 		const applications = this.applicationService.getApplicationsByTenantId(
 			tokenPayload.tenant.id,
