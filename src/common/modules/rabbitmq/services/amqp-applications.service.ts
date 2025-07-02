@@ -11,6 +11,7 @@ import {
 	SelectManyOptions,
 	TokenPayload,
 	UpdateOptions,
+	AccountOptions,
 } from '@suppa/sdk';
 import { DeepPartial } from 'typeorm';
 import { CacheService } from '../../cache';
@@ -26,6 +27,9 @@ enum QueryRoutingKey {
 	Restore = 'data.restore',
 	GetDownloadLink = 'get-download-link',
 	Permissions = 'permissions',
+	CreateAccount = 'create-account',
+	AddExistAccount = 'add-exist-account',
+	IsAccountExists = 'is-account-exists',
 }
 
 @Injectable()
@@ -101,7 +105,7 @@ export class AmqpApplicationsService {
 			exchange: ExchangeEnum.EntityBuilder,
 			routingKey: QueryRoutingKey.Insert,
 			timeout: MESSAGE_TIMEOUT,
-			payload: entities,
+			payload: { fields: entities },
 			headers: this.queryOptionsToHeaders(queryOptions),
 		});
 	}
@@ -141,6 +145,39 @@ export class AmqpApplicationsService {
 			routingKey: QueryRoutingKey.GetDownloadLink,
 			timeout: MESSAGE_TIMEOUT,
 			payload: downloadUrls,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async createAccount(
+		accountOptions: AccountOptions,
+		queryOptions: QueryOptions,
+	) {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.AuthService,
+			routingKey: QueryRoutingKey.CreateAccount,
+			timeout: MESSAGE_TIMEOUT,
+			payload: accountOptions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async isAccountExists(username: string, queryOptions: QueryOptions) {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.AuthService,
+			routingKey: QueryRoutingKey.IsAccountExists,
+			timeout: MESSAGE_TIMEOUT,
+			payload: { username },
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async addExistAccount(username: string, queryOptions: QueryOptions) {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.AuthService,
+			routingKey: QueryRoutingKey.AddExistAccount,
+			timeout: MESSAGE_TIMEOUT,
+			payload: { username },
 			headers: this.queryOptionsToHeaders(queryOptions),
 		});
 	}
