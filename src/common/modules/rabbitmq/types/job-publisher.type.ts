@@ -9,13 +9,8 @@ export interface JobMessageCancel {
 
 export interface JobMessageDefault {
 	type: Exclude<JobSchedulerType, JobSchedulerType.Cancel>;
-	data: JobProps;
+	data: JobEntity;
 }
-
-export type JobProps = Pick<
-	JobEntity,
-	'id' | 'name' | 'interval' | 'enabled' | 'app'
->;
 
 export enum JobSchedulerType {
 	Schedule = 'schedule',

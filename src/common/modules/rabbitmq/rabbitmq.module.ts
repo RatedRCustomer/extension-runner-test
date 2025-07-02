@@ -40,7 +40,6 @@ import { CacheModule } from '../cache';
 					createExchangeIfNotExists: true,
 				},
 			],
-			defaultRpcErrorHandler: (err) => {},
 		}),
 	],
 	exports: [AmqpJobsService, RabbitMQModule, AmqpApplicationsService],

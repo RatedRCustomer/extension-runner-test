@@ -30,19 +30,41 @@ export class VirtualMachineService implements OnModuleInit {
 		this.virtualMachine = await this.createVirtualMachine(bundle.path, env);
 	}
 
+	async callJob(
+		jobName: string,
+		options: QueryOptions,
+	): Promise<any | any[]> {
+		const handler = this.virtualMachine.getJobHook(jobName);
+
+		const { tokenPayload, customData } = options;
+
+		const manager = new QueryManager(this.amqpApplicationsService, {
+			...options,
+			entityName: 'not init',
+		});
+
+		const request = {
+			manager,
+			context: customData?.context,
+			account: {
+				id: tokenPayload.accountId,
+			},
+		};
+
+		return handler(request);
+	}
+
 	async callHook(
 		hook: HookTypeEnum,
-		table: string,
+		entityName: string,
 		inputData: any | any[],
 		options: QueryOptions,
 	): Promise<any | any[]> {
-		const handler = this.virtualMachine.getExtensionHook(hook, table);
+		const handler = this.virtualMachine.getExtensionHook(hook, entityName);
 
 		if (!handler) return inputData;
 
-		const { tokenPayload, traceId, customData } = options;
-
-		const context = customData?.context;
+		const { tokenPayload, customData } = options;
 
 		const manager = new QueryManager(this.amqpApplicationsService, {
 			...options,
@@ -50,7 +72,7 @@ export class VirtualMachineService implements OnModuleInit {
 		});
 		const request = {
 			manager,
-			context,
+			context: customData?.context,
 			account: {
 				id: tokenPayload.accountId,
 			},

@@ -1,5 +1,5 @@
 import { MessageService, VirtualMachineService } from '../../../common';
-import { MessagePattern } from '@nestjs/microservices';
+// import { MessagePattern } from '@nestjs/microservices';
 import { Controller } from '@nestjs/common';
 
 @Controller()
@@ -9,6 +9,7 @@ export class CustomRequestController {
 		private readonly messageService: MessageService,
 	) {
 		messageService.registerHandler('call-hook', this.callHook.bind(this));
+		messageService.registerHandler('call-job', this.callJob.bind(this));
 		messageService.registerHandler(
 			'has-controller',
 			this.hasController.bind(this),
@@ -17,6 +18,13 @@ export class CustomRequestController {
 			'custom-request',
 			this.customRequest.bind(this),
 		);
+	}
+
+	// @MessagePattern('call-job')
+	async callJob(data: any): Promise<any | any[]> {
+		const { jobName, options } = data;
+
+		return this.virtualMachineService.callJob(jobName, options);
 	}
 
 	// @MessagePattern('call-hook')

@@ -10,15 +10,19 @@ export class JobService {
 		private readonly jobRepository: Repository<JobEntity>,
 	) {}
 
-	public async getNotRemovedJobs(): Promise<JobEntity[]> {
+	public async getNotRemovedJobs(tenantId: number): Promise<JobEntity[]> {
 		return this.jobRepository.find({
 			relations: ['app'],
 			select: {
 				app: {
 					id: true,
+					tenantId: true,
 				},
 			},
 			where: {
+				app: {
+					tenantId,
+				},
 				deletedAt: IsNull(),
 			},
 		});
@@ -29,6 +33,7 @@ export class JobService {
 			relations: ['app'],
 			select: {
 				app: {
+					id: true,
 					name: true,
 					tenantId: true,
 					schema: true,
@@ -46,6 +51,7 @@ export class JobService {
 			relations: ['app'],
 			select: {
 				app: {
+					id: true,
 					name: true,
 					tenantId: true,
 					schema: true,

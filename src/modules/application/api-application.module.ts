@@ -3,6 +3,7 @@ import {
 	AppController,
 	CustomRequestController,
 	EnvController,
+	JobController,
 } from './controllers';
 import {
 	ApplicationModule,
@@ -16,7 +17,7 @@ import {
 		CustomRequestController,
 		AppController,
 		EnvController,
-		// JobController,
+		JobController,
 	],
 })
 export class ApiApplicationModule {}

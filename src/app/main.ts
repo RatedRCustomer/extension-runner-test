@@ -16,7 +16,7 @@ import {
 /**
  * "import * as workerApp" need it for a building file
  */
-import * as workerApp from './worker-threads/main';
+import * as workerApp from './worker/main';
 
 process.on('uncaughtException', (err: Error) => {
 	Logger.error({ message: err.message, name: err.name }, err.stack);

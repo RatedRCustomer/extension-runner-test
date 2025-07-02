@@ -4,8 +4,12 @@ import {
 	RabbitPayload,
 	RabbitSubscribe,
 } from '@golevelup/nestjs-rabbitmq';
-import { ExchangeEnum, JobRunnerService } from '../../../common';
-import { JobMessage, JobSchedulerType } from '../../../common/modules/rabbitmq';
+import {
+	ExchangeEnum,
+	JobRunnerService,
+	JobMessage,
+	JobSchedulerType,
+} from '../../../common';
 
 const queueOptions: QueueOptions = {
 	messageTtl: 10000,
@@ -23,7 +27,7 @@ export class JobController {
 		exchange: ExchangeEnum.JobScheduler,
 		routingKey: '',
 	})
-	private async scheduleJob(
+	async scheduleJob(
 		@RabbitPayload()
 		message: JobMessage,
 	) {
