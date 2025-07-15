@@ -1,1 +1,2 @@
-export { JobPublisherService } from './job-publisher.service';
+export { AmqpJobsService } from './amqp-jobs.service';
+export { AmqpApplicationsService } from './amqp-applications.service';

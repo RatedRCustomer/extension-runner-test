@@ -24,6 +24,7 @@ export class AppService {
 				select: {
 					id: true,
 					name: true,
+					branch: true,
 					repositoryUrl: true,
 					tenantId: true,
 					envs: {
@@ -46,6 +47,7 @@ export class AppService {
 				id: true,
 				name: true,
 				repositoryUrl: true,
+				branch: true,
 				tenantId: true,
 				envs: {
 					id: true,
@@ -70,6 +72,10 @@ export class AppService {
 			throw new BadRequestException(`App "${entity.name}" already exist`);
 
 		return this.appRepository.save(entity);
+	}
+
+	async updateAppBranch(name: string, branch: string): Promise<UpdateResult> {
+		return this.appRepository.update({ name }, { branch });
 	}
 
 	async removeAppByName(name: string): Promise<UpdateResult> {

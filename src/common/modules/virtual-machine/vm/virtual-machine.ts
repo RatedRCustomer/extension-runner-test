@@ -2,6 +2,7 @@ import 'tsconfig-paths/register';
 import { createContext, Script } from 'vm';
 import {
 	EXTENSION_METADATA_KEY,
+	ExtensionMetadata,
 	HOOK_METADATA_KEY,
 	HookTypeEnum,
 	JOB_HOOK_METADATA_KEY,
@@ -100,7 +101,7 @@ export class VirtualMachine {
 		}[] = [];
 
 		for (const ext of this.sandbox.extensions) {
-			if (ext.metadata.table !== table) continue;
+			if (this.skipExtension(ext.metadata, table)) continue;
 
 			const method = ext[hookName];
 
@@ -221,13 +222,16 @@ export class VirtualMachine {
 					args[index] = data ? req.session?.[data] : req.session;
 					break;
 				case 9: // @Account()
-					args[index] = req.account;
+					args[index] = data ? req.account?.[data] : req.account;
 					break;
 				case 10: // @Manager()
 					args[index] = req.manager;
 					break;
 				case 12: // @Result() - extension
 					args[index] = req.result;
+					break;
+				case 15: // @Context() - extension
+					args[index] = data ? req.context?.[data] : req.context;
 					break;
 				default:
 					args[index] = undefined;
@@ -269,10 +273,11 @@ export class VirtualMachine {
 				throw new TypeError(`Module "${moduleName}" is not allowed`);
 
 			// Whitelist is required
-			if (whiteList.some((pack) => moduleName.startsWith(pack)))
-				return require(moduleName);
+			// TODO: turn on white list (temporary disable for Conveniq)
+			// if (whiteList.some((pack) => moduleName.startsWith(pack)))
+			return require(moduleName);
 
-			throw new TypeError(`Module "${moduleName}" is not allowed`);
+			//throw new TypeError(`Module "${moduleName}" is not allowed`);
 		};
 	}
 
@@ -415,6 +420,19 @@ export class VirtualMachine {
 			bootstrap()
 		`;
 	}
+
+	private skipExtension(
+		extMetadata: ExtensionMetadata,
+		table: string,
+	): boolean {
+		const notSubscribe =
+			extMetadata.subscribe?.length &&
+			!extMetadata.subscribe.includes(table);
+
+		const isException = extMetadata.excepts?.includes(table);
+
+		return Boolean(notSubscribe || isException);
+	}
 }
 
 interface Sandbox {
@@ -436,5 +454,6 @@ interface Sandbox {
 		metadata: any;
 		hook: { methodName: string; propertyMetadata: any };
 	}[];
+
 	[key: string]: any;
 }

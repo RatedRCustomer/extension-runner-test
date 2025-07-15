@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { QueryOptions } from '@suppa/proto-definitions';
-import { MethodTypeEnum, QueryManager } from '@suppa/sdk';
+import { MethodTypeEnum, QueryManager, QueryOptions } from '@suppa/sdk';
 import { ApplicationService } from './application.service';
 import { Application } from '../application';
 import { FastifyRequest } from 'fastify';
@@ -15,7 +14,7 @@ export class ControllersService {
 		request: FastifyRequest,
 		options: QueryOptions,
 	): Promise<any> {
-		const { tokenPayload, schema, traceId } = options;
+		const { tokenPayload } = options;
 
 		const applications = this.applicationService.getApplicationsByTenantId(
 			tokenPayload.tenant.id,

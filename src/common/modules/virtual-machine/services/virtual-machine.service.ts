@@ -4,33 +4,21 @@ import { workerData } from 'worker_threads';
 import { AppEntity } from '../../database';
 import { VirtualMachine } from '../vm';
 import {
-	GrpcUtil,
 	HookTypeEnum,
 	MethodTypeEnum,
 	QueryManager,
-} from '@suppa/sdk';
-import { credentials, loadPackageDefinition } from '@grpc/grpc-js';
-import {
-	entityBuilderDefinition,
 	QueryOptions,
-} from '@suppa/proto-definitions';
-import { entityBuilderConfig } from '../../../configs';
+} from '@suppa/sdk';
+import { AmqpApplicationsService } from '../../rabbitmq';
 
 @Injectable()
 export class VirtualMachineService implements OnModuleInit {
 	private virtualMachine: VirtualMachine;
-	private readonly grpcClient: GrpcUtil;
 
-	constructor(private readonly builderService: BuilderService) {
-		const gRPC = loadPackageDefinition(entityBuilderDefinition)
-			.entity_data as any;
-		const client = new gRPC.EntityDataService(
-			entityBuilderConfig.url,
-			credentials.createInsecure(),
-		);
-
-		this.grpcClient = new GrpcUtil({ client });
-	}
+	constructor(
+		private readonly builderService: BuilderService,
+		private readonly amqpApplicationsService: AmqpApplicationsService,
+	) {}
 
 	async onModuleInit() {
 		const { env: systemEnv, appEntity } = workerData;
@@ -52,18 +40,19 @@ export class VirtualMachineService implements OnModuleInit {
 
 		if (!handler) return inputData;
 
-		const { tokenPayload, schema, traceId } = options;
+		const { tokenPayload, traceId, customData } = options;
 
-		const manager = new QueryManager(this.grpcClient, {
-			tokenPayload: JSON.stringify(tokenPayload),
-			schema,
-			traceId,
+		const context = customData?.context;
+
+		const manager = new QueryManager(this.amqpApplicationsService, {
+			...options,
+			entityName: 'not init',
 		});
 		const request = {
 			manager,
+			context,
 			account: {
 				id: tokenPayload.accountId,
-				username: tokenPayload.username,
 			},
 		};
 
@@ -83,16 +72,15 @@ export class VirtualMachineService implements OnModuleInit {
 				`Method ${method}: "${path}" is not implemented`,
 			);
 
-		const { tokenPayload, schema, traceId } = options;
+		const { tokenPayload, traceId } = options;
 
-		request.manager = new QueryManager(this.grpcClient, {
-			tokenPayload: JSON.stringify(tokenPayload),
-			schema,
+		request.manager = new QueryManager(this.amqpApplicationsService, {
+			tokenPayload: tokenPayload,
 			traceId,
+			entityName: 'not init',
 		});
 		request.account = {
 			id: tokenPayload.accountId,
-			username: tokenPayload.username,
 		};
 
 		return handler(request);

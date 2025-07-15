@@ -1,44 +1,29 @@
+image: docker:20.10.8
+
 stages:
-  - build
   - deploy
 
+#####################
+# Глобальні змінні
+#####################
 variables:
-  DOCKER_HOST: "unix:///var/run/docker.sock"
-  DOCKER_TLS_CERTDIR: ""
-  DOCKER_DRIVER: overlay2
-  DOCKER_BUILDKIT: "1"
+  CONTAINER_NAME: extension-runner
+  REDIS_CONTAINER_NAME: redis_db
+  GIT_CLEAN_FLAGS: -ffdx --exclude=data/
   GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9
-  DOCKER_REGISTRY: registry.git.modern-expo.com:8090/suppa
-  IMAGE_NAME: extension-runner
-  KUBE_NAMESPACE: suppa-dev
 
-build-to-k8s:
-  stage: build
-  image:
-    name: docker:27.4.1
-    pull_policy: if-not-present
-  before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$DOCKER_REGISTRY"
-    - docker pull "$DOCKER_REGISTRY/$IMAGE_NAME:latest" || true
-  script:
-    - docker build --pull --build-arg GITLAB_TOKEN="$GITLAB_TOKEN" --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from "$DOCKER_REGISTRY/$IMAGE_NAME:latest" -t "$DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA" -t "$DOCKER_REGISTRY/$IMAGE_NAME:latest" .
-    - docker push "$DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA"
-    - docker push "$DOCKER_REGISTRY/$IMAGE_NAME:latest"
-  only:
-    - feature/k8s-deploy
-
-deploy-to-k8s:
-  image: 
-    name: bitnami/kubectl:latest
-    pull_policy: if-not-present
-    entrypoint: [""]
+deploy:
   stage: deploy
+  tags:
+    - extension-runner-deploy
   script:
-    - echo "$KUBECONFIG_DATA" > kubeconfig
-    - export KUBECONFIG=$PWD/kubeconfig
-    - kubectl set image deployment/extension-runner extension-runner=$DOCKER_REGISTRY/$IMAGE_NAME:$CI_COMMIT_SHA -n $KUBE_NAMESPACE
-    - kubectl rollout status deployment/extension-runner -n $KUBE_NAMESPACE
+    - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
+    - mkdir -p /opt/logs/$CONTAINER_NAME
+    - chmod 777 /opt/logs/$CONTAINER_NAME
+    - docker stop $CONTAINER_NAME || true
+    - docker rm $CONTAINER_NAME || true
+    - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 -p 8091:8091 --env-file .env.sandbox -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME   --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
+  after_script:
+    - docker system prune -af --volumes
   only:
-    - feature/k8s-deploy
-  dependencies:
-    - build-to-k8s
+    - develop
