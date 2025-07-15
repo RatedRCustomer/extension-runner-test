@@ -3,6 +3,7 @@ import { AmqpConnection, RequestOptions } from '@golevelup/nestjs-rabbitmq';
 import { ExchangeEnum } from '../../../configs';
 import { UserAppPermissions } from '../types';
 import {
+	AccountOptions,
 	BaseEntity,
 	Conditions,
 	DownloadUrlOptions,
@@ -11,7 +12,8 @@ import {
 	SelectManyOptions,
 	TokenPayload,
 	UpdateOptions,
-	AccountOptions,
+	UploadUrlOptions,
+	UploadUrlResult,
 } from '@suppa/sdk';
 import { DeepPartial } from 'typeorm';
 import { CacheService } from '../../cache';
@@ -26,6 +28,7 @@ enum QueryRoutingKey {
 	Remove = 'data.remove',
 	Restore = 'data.restore',
 	GetDownloadLink = 'get-download-link',
+	GetUploadLinks = 'get-upload-links',
 	Permissions = 'permissions',
 	CreateAccount = 'create-account',
 	AddExistAccount = 'add-exist-account',
@@ -132,6 +135,19 @@ export class AmqpApplicationsService {
 			routingKey: QueryRoutingKey.Restore,
 			timeout: MESSAGE_TIMEOUT,
 			payload: conditions,
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async getUploadLinks(
+		uploadUrls: UploadUrlOptions[],
+		queryOptions: QueryOptions,
+	): Promise<UploadUrlResult[]> {
+		return this.amqpRequest({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.GetUploadLinks,
+			timeout: MESSAGE_TIMEOUT,
+			payload: uploadUrls,
 			headers: this.queryOptionsToHeaders(queryOptions),
 		});
 	}
