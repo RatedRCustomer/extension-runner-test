@@ -3,13 +3,13 @@ import {
 	Controller,
 	Delete,
 	ForbiddenException,
-	Headers,
 	Param,
 	Post,
+	Request,
 } from '@nestjs/common';
 import { RegisterAppDto, ReloadAppDto } from '../dto';
 import { ApplicationService, AmqpApplicationsService } from '../../../common';
-import { TokenPayload } from '@suppa/sdk';
+import { FastifyRequest } from 'fastify';
 
 @Controller('')
 export class AppController {
@@ -21,9 +21,9 @@ export class AppController {
 	@Post('register')
 	async registerApp(
 		@Body() body: RegisterAppDto,
-		@Headers('token-payload') tokenPayload: string,
+		@Request() request: FastifyRequest,
 	): Promise<void> {
-		const account: TokenPayload = JSON.parse(tokenPayload);
+		const account = request.tokenPayload;
 		const { name, repositoryUrl, branch } = body;
 		const { tenant } = account;
 
@@ -53,12 +53,12 @@ export class AppController {
 	async reloadApp(
 		@Param('name') name: string,
 		@Body() body: ReloadAppDto,
-		@Headers('token-payload') tokenPayload: string,
+		@Request() request: FastifyRequest,
 	): Promise<void> {
-		const account: TokenPayload = JSON.parse(tokenPayload);
-
 		const { reload } =
-			await this.appPermissionsService.getUserAppPermissions(account);
+			await this.appPermissionsService.getUserAppPermissions(
+				request.tokenPayload,
+			);
 
 		if (!reload)
 			throw new ForbiddenException(
@@ -75,12 +75,12 @@ export class AppController {
 	@Delete('remove/:name')
 	async removeApp(
 		@Param('name') name: string,
-		@Headers('token-payload') tokenPayload: string,
+		@Request() request: FastifyRequest,
 	): Promise<void> {
-		const account: TokenPayload = JSON.parse(tokenPayload);
-
 		const { remove } =
-			await this.appPermissionsService.getUserAppPermissions(account);
+			await this.appPermissionsService.getUserAppPermissions(
+				request.tokenPayload,
+			);
 
 		if (!remove)
 			throw new ForbiddenException(

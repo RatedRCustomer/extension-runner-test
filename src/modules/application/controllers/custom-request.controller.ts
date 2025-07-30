@@ -1,7 +1,7 @@
 import {
 	All,
 	Controller,
-	Req,
+	Request,
 	UnauthorizedException,
 	Headers,
 	Param,
@@ -18,16 +18,10 @@ export class CustomRequestController {
 	async customRequest(
 		@Headers() headers: FastifyRequest['headers'],
 		@Param() params: Record<string, string | undefined>,
-		@Req() request: FastifyRequest,
+		@Request() request: FastifyRequest,
 	): Promise<any> {
-		const { method } = request;
+		const { method, tokenPayload } = request;
 
-		if (!headers['token-payload'])
-			throw new UnauthorizedException(
-				'"Token-Payload" in headers not found',
-			);
-
-		const tokenPayload = JSON.parse(headers['token-payload'] as string);
 		const traceId = headers['trace-id'] as string;
 		const timezone = headers['x-timezone'] as string;
 		const url = params['*'] as string;

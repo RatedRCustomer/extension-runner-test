@@ -64,6 +64,16 @@ export class Application {
 		});
 	}
 
+	async callJob(
+		jobName: string,
+		options: QueryOptions,
+	): Promise<any | any[]> {
+		return this.request('call-job', {
+			jobName,
+			options,
+		});
+	}
+
 	async callHook(
 		hook: HookTypeEnum,
 		table: string,
