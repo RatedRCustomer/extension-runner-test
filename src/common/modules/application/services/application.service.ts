@@ -10,7 +10,7 @@ import { DeepPartial, UpdateResult } from 'typeorm';
 const BASE_REPOS_URL = path.resolve(process.cwd(), 'dist/applications');
 const WORKER_THREADS_RUNNING_FILE = path.resolve(
 	process.cwd(),
-	'dist/app/worker-threads/main.js',
+	'dist/app/worker/main.js',
 );
 
 @Injectable()
@@ -137,5 +137,11 @@ export class ApplicationService implements OnModuleInit {
 
 	getApplicationsByTenantId(tenantId: number): Application[] {
 		return this.applications.get(tenantId) || [];
+	}
+
+	getApplicationById(tenantId: number, id: number): Application | undefined {
+		const tenantApps = this.getApplicationsByTenantId(tenantId);
+
+		return tenantApps.find((app) => app.appEntity.id === id);
 	}
 }

@@ -9,6 +9,8 @@ import path from 'path';
 @Injectable()
 export class WorkerThreadsService {
 	runWorker(mainPath: string, options: any): Promise<Worker> {
+		const logger = new Logger(`App "${options.appEntity.name}"`);
+
 		return new Promise<Worker>((resolve, reject) => {
 			const worker = new Worker(mainPath, {
 				resourceLimits: {
@@ -25,10 +27,7 @@ export class WorkerThreadsService {
 			});
 
 			worker.once('online', () => {
-				Logger.debug(
-					`Worker is online.`,
-					`Worker "${worker.threadId}"`,
-				);
+				logger.debug(`Worker ${worker.threadId} is online.`);
 			});
 
 			worker.once('message', (message) => {
@@ -41,15 +40,18 @@ export class WorkerThreadsService {
 			});
 
 			worker.on('error', (error) => {
-				Logger.error(`Worker "${worker.threadId}" error:`, error);
+				logger.error(
+					`Worker "${worker.threadId}" error: ${error.message}`,
+					error.stack,
+				);
 			});
 
 			worker.stdout.on('data', (chunk) => {
-				Logger.debug(chunk.toString(), `Worker "${worker.threadId}"`);
+				logger.debug(chunk.toString());
 			});
 
 			worker.stderr.on('data', (chunk) => {
-				Logger.warn(chunk.toString(), `Worker "${worker.threadId}"`);
+				logger.warn(chunk.toString());
 			});
 		});
 	}

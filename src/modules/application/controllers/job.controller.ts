@@ -1,15 +1,27 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import {
+	Body,
+	Controller,
+	Delete,
+	Get,
+	Headers,
+	Param,
+	Post,
+	Request,
+} from '@nestjs/common';
 import { RegisterJobDto, UpdateJobDto } from '../dto';
 import { JobRunnerService } from '../../../common';
 import { JobObject } from '../types';
+import { FastifyRequest } from 'fastify';
 
 @Controller('jobs')
 export class JobController {
 	constructor(private readonly jobRunnerService: JobRunnerService) {}
 
 	@Get('')
-	async getJobs(): Promise<JobObject[]> {
-		const result = await this.jobRunnerService.getJobs();
+	async getJobs(@Request() request: FastifyRequest): Promise<JobObject[]> {
+		const result = await this.jobRunnerService.getJobs(
+			request.tokenPayload.tenant.id,
+		);
 
 		return result.map(
 			({ name, app, id, interval, enabled, lastStart }) => ({
@@ -24,8 +36,13 @@ export class JobController {
 	}
 
 	@Post('force-execute/:id')
-	async forceExecuteJob(@Param('id') id: string): Promise<void> {
-		await this.jobRunnerService.forceExecuteJob(parseInt(id));
+	async forceExecuteJob(
+		@Param('id') id: string,
+		@Request() request: FastifyRequest,
+	): Promise<void> {
+		const jobId = parseInt(id);
+
+		await this.jobRunnerService.forceExecuteJob(jobId);
 	}
 
 	@Post('register')
@@ -46,6 +63,7 @@ export class JobController {
 	async updateJob(
 		@Param('id') id: string,
 		@Body() body: UpdateJobDto,
+		@Request() request: FastifyRequest,
 	): Promise<{ id: number }> {
 		const { name, interval, enabled } = body;
 
@@ -58,7 +76,10 @@ export class JobController {
 	}
 
 	@Delete('remove/:id')
-	async removeJob(@Param('id') id: string): Promise<void> {
+	async removeJob(
+		@Param('id') id: string,
+		@Request() request: FastifyRequest,
+	): Promise<void> {
 		await this.jobRunnerService.removeJobById(parseInt(id));
 	}
 }
