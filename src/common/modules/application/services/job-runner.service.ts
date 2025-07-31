@@ -1,31 +1,31 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { DeepPartial } from 'typeorm';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { JobEntity, JobService } from '../../database';
-import schedule from 'node-schedule';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
 import { AmqpJobsService } from '../../rabbitmq';
 import { ApplicationService } from './application.service';
-import { CacheService, RedisLockService, RedisService } from '../../cache';
+import { CacheService, RedisLockService } from '../../cache';
+import { DeepPartial } from 'typeorm';
+import schedule from 'node-schedule';
 
 @Injectable()
-export class JobRunnerService {
+export class JobRunnerService implements OnApplicationBootstrap {
 	constructor(
-		// private readonly applicationService: ApplicationService,
+		private readonly applicationService: ApplicationService,
 		private readonly cacheService: CacheService,
 		private readonly jobService: JobService,
-		// private readonly lock: RedisLockService,
+		private readonly lock: RedisLockService,
 		private readonly jobPublisherService: AmqpJobsService,
 	) {}
 
-	public async onApplicationBootstrap(): Promise<void> {
+	async onApplicationBootstrap(): Promise<void> {
 		const jobs = await this.jobService.getAllActiveJobs();
 
 		jobs.forEach((job) => this.scheduleJob(job));
 	}
 
-	public async getJobs(): Promise<JobExtended[]> {
-		const jobs = await this.jobService.getNotRemovedJobs();
+	async getJobs(tenantId: number): Promise<JobExtended[]> {
+		const jobs = await this.jobService.getNotRemovedJobs(tenantId);
 
 		return Promise.all(
 			jobs.map(async (job) => {
@@ -41,13 +41,13 @@ export class JobRunnerService {
 		);
 	}
 
-	public async forceExecuteJob(jobId: number): Promise<void> {
+	async forceExecuteJob(jobId: number): Promise<void> {
 		const job = await this.jobService.getJobByIdOrError(jobId);
 
-		this.runJob(job);
+		return this.runJob(job);
 	}
 
-	public async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
+	async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
 		const job = await this.jobService.createJob(entity);
 
 		if (job.enabled) {
@@ -58,12 +58,12 @@ export class JobRunnerService {
 		return job;
 	}
 
-	public async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
+	async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
 		const result = await this.jobService.updateJob(entity);
-
 		if (!result.updatedAt) return result;
 
 		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
+		console.log('updatedJob:', updatedJob);
 
 		// update job on all Extension Runner instances
 		await this.jobPublisherService.updateJob(updatedJob);
@@ -71,16 +71,14 @@ export class JobRunnerService {
 		return result;
 	}
 
-	public async removeJobById(jobId: number): Promise<void> {
+	async removeJobById(jobId: number): Promise<void> {
 		await this.jobService.removeJobById(jobId);
 
 		// cancel job on all Extension Runner instances
 		await this.jobPublisherService.cancelJob(jobId);
 	}
 
-	public updateScheduledJob(
-		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name' | 'enabled'>,
-	) {
+	updateScheduledJob(job: JobEntity) {
 		const isJobAlreadyScheduled = this.isJobScheduled(job.id);
 
 		if (job.enabled) {
@@ -94,43 +92,52 @@ export class JobRunnerService {
 		}
 	}
 
-	public cancelJob(jobId: number): void {
+	cancelJob(jobId: number): void {
 		const uniqJobName = this.getJobUniqName(jobId);
 		schedule.scheduledJobs[uniqJobName].cancel();
 	}
 
-	public scheduleJob(
-		job: Pick<JobEntity, 'app' | 'id' | 'interval' | 'name'>,
-	): void {
+	scheduleJob(job: JobEntity): void {
 		const { app, id, interval, name } = job;
 		const jobUniqName = this.getJobUniqName(id);
 
-		// const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
-		// 	app.tenantId,
-		// 	app.name,
-		// );
-		// const manager = new QueryManager(this.appRunnerService.grpcClient, {
-		// 	schema: app.schema,
-		// });
+		const application = this.applicationService.getApplicationById(
+			app.tenantId,
+			app.id,
+		)!;
 
-		// schedule.scheduleJob(jobUniqName, interval, async () => {
-		// 	const date = new Date();
-		// 	const duration = this.getLockTimeout(date.getTime(), jobUniqName);
-		//
-		// 	await this.lock.lock(jobUniqName, duration, () => {
-		// 		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
-		//
-		// 		this.redisService.hSet(
-		// 			REDIS_KEY.JOBS_LAST_START,
-		// 			jobUniqName,
-		// 			date.toISOString(),
-		// 		);
-		//
-		// 		const hook = vm.getJobHook(name);
-		//
-		// 		void hook({ manager });
-		// 	});
-		// });
+		schedule.scheduleJob(jobUniqName, interval, async () => {
+			const date = new Date();
+			const duration = this.getLockTimeout(date.getTime(), jobUniqName);
+
+			await this.lock.lock(jobUniqName, duration, async () => {
+				Logger.log(`Run job: "${id}"`, JobRunnerService.name);
+
+				try {
+					await this.cacheService.set(
+						`${REDIS_KEY.JOBS_LAST_START}_${this.getJobUniqName(job.id)}`,
+						date.toISOString(),
+					);
+
+					await application.callJob(name, {
+						sudo: true,
+						entityName: 'not init',
+						tokenPayload: {
+							accountId: null!,
+							tenant: {
+								id: app.tenantId,
+								schema: app.schema,
+							},
+						},
+					});
+				} catch (e) {
+					Logger.error(
+						`Error at Job "${name}: ${e.message}"`,
+						e.stack,
+					);
+				}
+			});
+		});
 	}
 
 	private isJobScheduled(jobId: number): boolean {
@@ -139,29 +146,37 @@ export class JobRunnerService {
 		return !!schedule.scheduledJobs[uniqJobName];
 	}
 
-	private runJob(job: JobEntity): void {
+	private async runJob(job: JobEntity): Promise<void> {
 		const date = new Date();
 		const { app, name, id } = job;
 
+		const application = this.applicationService.getApplicationById(
+			app.tenantId,
+			app.id,
+		)!;
+
 		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
 
-		// const vm = this.appRunnerService.getVMByTenantIdAndNameOrError(
-		// 	app.tenantId,
-		// 	app.name,
-		// );
+		try {
+			await this.cacheService.set(
+				`${REDIS_KEY.JOBS_LAST_START}_${this.getJobUniqName(job.id)}`,
+				date.toISOString(),
+			);
 
-		// this.redisService.hSet(
-		// 	REDIS_KEY.JOBS_LAST_START,
-		// 	getJobUniqName(id),
-		// 	date.toISOString(),
-		// );
-		//
-		// const hook = vm.getJobHook(name);
-		// const manager = new QueryManager(this.appRunnerService.grpcClient, {
-		// 	schema: app.schema,
-		// });
-
-		// void hook({ manager });
+			await application.callJob(name, {
+				sudo: true,
+				entityName: 'not init',
+				tokenPayload: {
+					accountId: null!,
+					tenant: {
+						id: app.tenantId,
+						schema: app.schema,
+					},
+				},
+			});
+		} catch (e) {
+			Logger.error(`Error at Job "${name}: ${e.message}"`, e.stack);
+		}
 	}
 
 	private rescheduleJob(jobId: number, interval: string): void {
