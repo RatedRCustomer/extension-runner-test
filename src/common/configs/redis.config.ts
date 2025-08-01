@@ -18,3 +18,5 @@ export const redisConfig: RedisOptions = {
 	db: Number(env.REDIS_DATABASE),
 	maxLoadingRetryTime: Number(env.REDIS_RECONNECT_COUNT),
 };
+
+console.log(redisConfig);
