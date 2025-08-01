@@ -6,7 +6,7 @@ import { RedisHealthModule } from '@nestjs-modules/ioredis';
 import { RabbitMqModule } from '../../common';
 
 @Module({
-	imports: [RabbitMqModule, TerminusModule, RedisHealthModule],
+	imports: [RabbitMqModule, TerminusModule],
 	controllers: [HealthController],
 	providers: [RabbitMQHealthIndicator],
 })
