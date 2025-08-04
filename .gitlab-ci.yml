@@ -1,24 +1,28 @@
-image: docker:27.4.1          # базовий образ для всіх job-ів
+workflow:
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "develop"'  
+    - if: '$CI_COMMIT_REF_NAME == "release"' 
+    - if: '$CI_COMMIT_TAG' 
+
+image: docker:27.4.1
 
 stages:
   - build
-  - deploy                    # маємо лише етап деплою
+  - deploy
 
 #####################
 # Глобальні змінні
 #####################
 variables:
-  CONTAINER_NAME: extension-runner          # ім’я контейнера
-  VAULT_ADDR: https://vault.suppa.me   # URL вашого Vault
-  VAULT_ROLE: gitlab-suppa                 # роль, створена раніше
+  CONTAINER_NAME: extension-runner
+  VAULT_ADDR: https://vault.suppa.me
+  VAULT_ROLE: gitlab-suppa
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
-  GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9       # приклад build-аргументу
+  GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9
 
 #####################
 # Спільний before_script
 #####################
-#  - встановлюємо jq та Vault CLI один раз перед основною логікою
-#  - idempotent: пропускає, якщо вже є
 before_script:
   - |
     command -v jq >/dev/null 2>&1 || {
@@ -44,8 +48,8 @@ before_script:
 #####################
 deploy-to-dev:
   stage: deploy
-  tags: [extension-runner-deploy]        # runner-тег
-  id_tokens:                   # GitLab видає JWT-токен
+  tags: [extension-runner-deploy]
+  id_tokens:
     VAULT_ID_TOKEN:
       aud: https://vault.suppa.me
   script:
@@ -76,8 +80,8 @@ deploy-to-dev:
     - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 -p 8091:8091 --env-file .env -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
   after_script:
     - docker system prune -af --volumes
-  only:
-    - develop                  # автоматично для гілки develop
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "develop"'
 
 #####################
 # DEPLOY → RELEASE / TEST
@@ -109,9 +113,9 @@ deploy-to-test:
     - docker run -d --name $CONTAINER_NAME --network test-network -p 8090:8090 -p 8091:8091 --env-file .env -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
   after_script:
     - docker system prune -af --volumes
-  only:
-    - release
-  when: manual
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == "release"'
+      when: manual
 
 GKEbuild_and_push_dual_registry:
   stage: build
@@ -160,7 +164,6 @@ deploy_to_gke_direct:
       gcloud container clusters get-credentials "${GCP_CLUSTER_NAME}" --region "${GCP_CLUSTER_REGION}" --project "${GCP_PROJECT_ID}"
       
       kubectl apply -f "${MANIFEST_PATH}"
-
       echo "Extracting deployment name from manifest..."
       DEPLOYMENT_NAME=$(yq '.metadata.name' "${MANIFEST_PATH}")
       if [ -z "${DEPLOYMENT_NAME}" ]; then
@@ -171,10 +174,9 @@ deploy_to_gke_direct:
 
       echo "Forcing a rolling restart of the deployment..."
       kubectl rollout restart "deployment/${DEPLOYMENT_NAME}"
-
       echo "Waiting for the rollout to complete..."
       kubectl rollout status "deployment/${DEPLOYMENT_NAME}" --timeout=5m
-
       echo "Deployment successful!"
   rules:
     - if: '$CI_COMMIT_TAG'
+      when: manual
