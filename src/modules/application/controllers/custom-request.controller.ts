@@ -10,7 +10,7 @@ import { FastifyRequest } from 'fastify';
 import { MethodTypeEnum } from '@suppa/sdk';
 import { ControllersService } from '../../../common';
 
-@Controller('custom-request')
+@Controller('api')
 export class CustomRequestController {
 	constructor(private readonly controllersService: ControllersService) {}
 
