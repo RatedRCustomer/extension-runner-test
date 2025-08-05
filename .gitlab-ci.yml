@@ -136,7 +136,7 @@ GKEbuild_and_push_dual_registry:
     - rm /tmp/service-account-key.json
   rules:
     - if: '$CI_COMMIT_TAG'
-    - when: manual
+      when: manual
 
 deploy_to_gke_direct:
   stage: deploy
