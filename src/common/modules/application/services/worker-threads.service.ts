@@ -5,17 +5,21 @@ import {
 } from '@nestjs/common';
 import { Worker } from 'worker_threads';
 import path from 'path';
+import { applicationConfig } from '../../../configs';
 
 @Injectable()
 export class WorkerThreadsService {
 	runWorker(mainPath: string, options: any): Promise<Worker> {
 		const logger = new Logger(`App "${options.appEntity.name}"`);
 
+		const { maxYoungGenerationSizeMb, maxOldGenerationSizeMb } =
+			applicationConfig;
+
 		return new Promise<Worker>((resolve, reject) => {
 			const worker = new Worker(mainPath, {
 				resourceLimits: {
-					maxYoungGenerationSizeMb: 64,
-					maxOldGenerationSizeMb: 256,
+					maxYoungGenerationSizeMb,
+					maxOldGenerationSizeMb,
 				},
 				env: {
 					...process.env,
