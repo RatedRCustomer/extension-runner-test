@@ -10,6 +10,7 @@ import { CacheModule } from '../cache';
 		CacheModule,
 		RabbitMQModule.forRoot(RabbitMQModule, {
 			uri: rabbitConfig.url,
+			prefetchCount: rabbitConfig.prefetchCount,
 			enableControllerDiscovery: true,
 			connectionInitOptions: { wait: true },
 			logger: new Logger(RabbitMQModule.name),
