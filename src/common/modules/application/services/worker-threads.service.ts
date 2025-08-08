@@ -55,7 +55,7 @@ export class WorkerThreadsService {
 			});
 
 			worker.stderr.on('data', (chunk) => {
-				logger.warn(chunk.toString());
+				logger.error(chunk.toString());
 			});
 		});
 	}

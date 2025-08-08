@@ -71,28 +71,12 @@ export class BuilderService {
 	}
 
 	async downloadPackages(cwd: string, packages: string[]): Promise<string> {
-		console.log(
-			`[DIAGNOSTICS] Starting package installation in directory: ${cwd}`,
-		);
-		console.log(
-			`[DIAGNOSTICS] Packages to install: ${packages.join(', ')}`,
-		);
-
 		try {
-			console.log('[DIAGNOSTICS] Running "pnpm add"...');
 			const installResult = await execAsync(
 				`pnpm add ${packages.join(' ')}`,
 				{ cwd },
 			);
-			console.log('[DIAGNOSTICS] pnpm add STDOUT:', installResult.stdout);
-			console.error(
-				'[DIAGNOSTICS] pnpm add STDERR:',
-				installResult.stderr,
-			);
 
-			console.log(
-				'[DIAGNOSTICS] Package installation process completed without throwing an exception.',
-			);
 			return installResult.stdout;
 		} catch (error) {
 			console.error(
