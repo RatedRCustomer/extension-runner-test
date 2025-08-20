@@ -8,13 +8,14 @@ import { Reflector } from '@nestjs/core';
 import { FastifyRequest } from 'fastify';
 import { TokenPayload } from '@suppa/sdk';
 import 'fastify';
+import { IS_PUBLIC_KEY } from '../common';
 
 @Injectable()
 export class TokenPayloadGuard implements CanActivate {
-	// constructor(private readonly reflector: Reflector) {}
+	constructor(private readonly reflector: Reflector) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
-		// if (this.isPublicMethod(context)) return true;
+		if (this.isPublicMethod(context)) return true;
 		if (context.getType() !== 'http') return true;
 
 		const request = context.switchToHttp().getRequest<FastifyRequest>();
@@ -37,12 +38,12 @@ export class TokenPayloadGuard implements CanActivate {
 		}
 	}
 
-	// private isPublicMethod(context: ExecutionContext): boolean {
-	// 	return this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-	// 		context.getHandler(),
-	// 		context.getClass(),
-	// 	]);
-	// }
+	private isPublicMethod(context: ExecutionContext): boolean {
+		return this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+			context.getHandler(),
+			context.getClass(),
+		]);
+	}
 }
 
 declare module 'fastify' {
