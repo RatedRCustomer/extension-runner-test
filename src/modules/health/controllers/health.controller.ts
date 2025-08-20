@@ -8,6 +8,7 @@ import {
 } from '@nestjs/terminus';
 import { RabbitMQHealthIndicator } from '../indicators';
 import { totalmem } from 'os';
+import { Public } from '../../../common';
 
 const TOTAL_MEMORY = totalmem(); // у байтах
 const NINETY_PRECENT = TOTAL_MEMORY * 0.9;
@@ -23,6 +24,7 @@ export class HealthController {
 	) {}
 
 	@Get()
+	@Public()
 	@HealthCheck()
 	check() {
 		return this.health.check([
