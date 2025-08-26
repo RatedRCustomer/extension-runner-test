@@ -213,7 +213,10 @@ export class AmqpApplicationsService {
 
 	private async amqpRequest<T>(requestOptions: RequestOptions): Promise<T> {
 		const response: { error?: any; result: T } =
-			await this.amqpConnection.request(requestOptions);
+			await this.amqpConnection.request({
+				timeout: 30000,
+				...requestOptions,
+			});
 
 		if (response.error)
 			throw new HttpException(
