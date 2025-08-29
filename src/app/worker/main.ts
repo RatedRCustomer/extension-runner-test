@@ -3,6 +3,13 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { InternalServerErrorException } from '@nestjs/common';
 
+const LOG_LEVEL = 'debug';
+const orig = console[LOG_LEVEL];
+
+console[LOG_LEVEL] = (...args) => {
+	orig(`[${LOG_LEVEL.toUpperCase()}]`, ...args);
+};
+
 process.on('uncaughtException', (err: Error) => {
 	console.error({ message: err.message, name: err.name }, err.stack);
 });
@@ -17,6 +24,7 @@ const bootstrap = async (): Promise<void> => {
 
 		const app = await NestFactory.createApplicationContext(AppModule, {
 			// strategy: new WorkerServer(),
+			logger: console,
 		});
 
 		app.enableShutdownHooks();

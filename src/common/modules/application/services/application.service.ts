@@ -38,10 +38,6 @@ export class ApplicationService implements OnModuleInit {
 
 						this.registerApplication(application);
 					} catch (e) {
-						console.log(
-							`App "${appEntity.name}" error:`,
-							e.message,
-						);
 						throw e;
 					}
 				}),
