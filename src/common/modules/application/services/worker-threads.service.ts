@@ -40,20 +40,20 @@ export class WorkerThreadsService {
 				const { requestId, error } = message;
 
 				if (!requestId || requestId === 0) {
-					logger.error(
-						`Worker "${worker.threadId}" error: ${error.message}`,
-						error.stack,
-					);
+					if (error) {
+						logger.error(
+							`Worker "${worker.threadId}" error: ${error.message}`,
+							error.stack,
+						);
 
-					if (error) reject(new InternalServerErrorException(error));
-					else resolve(worker);
+						reject(new InternalServerErrorException(error));
+					} else resolve(worker);
 				}
 			});
 
 			worker.on('error', (error) => {
-				console.log('============');
 				logger.error(
-					`Worker "${worker.threadId}" error: ${error.message}`,
+					`Worker "${worker.threadId}" error: ${error?.message}`,
 					error.stack,
 				);
 			});
