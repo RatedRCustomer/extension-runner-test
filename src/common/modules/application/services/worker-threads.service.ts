@@ -10,7 +10,9 @@ import { applicationConfig } from '../../../configs';
 @Injectable()
 export class WorkerThreadsService {
 	runWorker(mainPath: string, options: any): Promise<Worker> {
-		const logger = new Logger(`App "${options.appEntity.name}"`);
+		const logger = new Logger(
+			`[${options.appEntity.id}] ${options.appEntity.name}`,
+		);
 
 		const { maxYoungGenerationSizeMb, maxOldGenerationSizeMb } =
 			applicationConfig;
@@ -31,19 +33,25 @@ export class WorkerThreadsService {
 			});
 
 			worker.once('online', () => {
-				logger.debug(`Worker ${worker.threadId} is online.`);
+				logger.log(`Worker: ${worker.threadId} is online.`);
 			});
 
 			worker.once('message', (message) => {
 				const { requestId, error } = message;
 
 				if (!requestId || requestId === 0) {
+					logger.error(
+						`Worker "${worker.threadId}" error: ${error.message}`,
+						error.stack,
+					);
+
 					if (error) reject(new InternalServerErrorException(error));
 					else resolve(worker);
 				}
 			});
 
 			worker.on('error', (error) => {
+				console.log('============');
 				logger.error(
 					`Worker "${worker.threadId}" error: ${error.message}`,
 					error.stack,
@@ -51,12 +59,44 @@ export class WorkerThreadsService {
 			});
 
 			worker.stdout.on('data', (chunk) => {
-				logger.debug(chunk.toString());
+				const line = chunk.toString();
+
+				if (line.startsWith('[DEBUG]'))
+					logger.debug(chunk.toString().replace('[DEBUG]', ''));
+				else logger.log(chunk.toString());
 			});
 
-			worker.stderr.on('data', (chunk) => {
-				logger.error(chunk.toString());
+			worker.stderr.on('data', (chunk: any, stack: any) => {
+				this.logStdErr(logger, chunk);
 			});
 		});
+	}
+
+	private logStdErr(logger: Logger, chunk: Buffer): void {
+		const raw = chunk.toString();
+
+		try {
+			const logPayload = JSON.parse(raw);
+
+			if (typeof logPayload === 'string') {
+				logger.error({ message: logPayload });
+			} else if (typeof logPayload === 'object' && logPayload !== null) {
+				const { message, stack, ...rest } = logPayload;
+
+				logger.error({ message, ...rest }, stack);
+			}
+
+			return;
+		} catch {
+			// Не JSON
+		}
+
+		const stackStartIndex = raw.indexOf('\n    at ');
+		const stack =
+			stackStartIndex !== -1 ? raw.slice(stackStartIndex) : undefined;
+		const message =
+			stackStartIndex !== -1 ? raw.slice(0, stackStartIndex) : raw;
+
+		logger.error({ message: message.trim(), stack });
 	}
 }

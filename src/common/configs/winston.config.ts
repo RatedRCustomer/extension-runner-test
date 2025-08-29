@@ -17,13 +17,13 @@ export const winstonConfig: WinstonModuleOptions = {
 	transports: [
 		new winston.transports.Console({
 			format: winston.format.combine(
+				winston.format.uncolorize(),
 				winston.format.timestamp(),
-				winston.format.ms(),
 				nestWinstonModuleUtilities.format.nestLike('AppName', {
 					colors: true,
 				}),
 			),
-			level: 'info',
+			level: 'verbose',
 		}),
 		new DailyRotateFile({
 			filename: env.LOGGER_FILENAME || 'app-%DATE%.log',
@@ -31,7 +31,12 @@ export const winstonConfig: WinstonModuleOptions = {
 			datePattern: env.LOGGER_DATE_PATTERN || 'YYYY-MM-DD',
 			maxSize: env.LOGGER_MAX_SIZE || '100m',
 			maxFiles: env.LOGGER_MAX_FILE_LIVE || '10d',
-			level: 'debug',
+			level: 'info',
+			format: winston.format.combine(
+				winston.format.uncolorize(),
+				winston.format.timestamp(),
+				winston.format.json(),
+			),
 		}),
 	],
 };
