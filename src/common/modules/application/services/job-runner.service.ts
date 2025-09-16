@@ -101,12 +101,12 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const { app, id, interval, name } = job;
 		const jobUniqName = this.getJobUniqName(id);
 
-		const application = this.applicationService.getApplicationById(
-			app.tenantId,
-			app.id,
-		)!;
-
 		schedule.scheduleJob(jobUniqName, interval, async () => {
+			const application = this.applicationService.getApplicationById(
+				app.tenantId,
+				app.id,
+			)!;
+
 			const date = new Date();
 			const duration = this.getLockTimeout(date.getTime(), jobUniqName);
 
