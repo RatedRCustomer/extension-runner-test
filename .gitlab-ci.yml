@@ -12,7 +12,7 @@ variables:
   VAULT_ADDR: https://vault.suppa.me   # URL вашого Vault
   VAULT_ROLE: gitlab-suppa                 # роль, створена раніше
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
-  GITLAB_TOKEN: F1yxtee8_DDgaigEjzE9       # приклад build-аргументу
+  GITLAB_TOKEN: XeubvsPJ8ug_KjLWgvS-
 
 #####################
 # Спільний before_script
