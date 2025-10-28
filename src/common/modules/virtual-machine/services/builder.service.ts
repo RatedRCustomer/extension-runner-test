@@ -5,6 +5,7 @@ import { promisify } from 'util';
 import { round } from 'lodash';
 import esbuild from 'esbuild';
 import path from 'path';
+import { readFile } from 'node:fs/promises';
 
 const execAsync = promisify(exec);
 const TSCONFIG_PATH = path.join(process.cwd(), 'tsconfig.json');
@@ -72,27 +73,20 @@ export class BuilderService {
 
 	async downloadPackages(cwd: string, packages: string[]): Promise<string> {
 		try {
+			if (!packages.length) return '';
 			const installResult = await execAsync(
 				`pnpm add ${packages.join(' ')}`,
 				{ cwd },
 			);
-
 			return installResult.stdout;
 		} catch (error) {
-			console.error(
-				'[DIAGNOSTICS] An exception occurred during the execAsync call for package installation:',
-				error,
-			);
+			console.error('[DIAGNOSTICS] pnpm add failed:', error);
 			throw error;
 		}
 	}
 
-	async getPackageJson(path: string): Promise<any> {
-		const result = await import(path, {
-			with: { type: 'json' },
-			assert: { type: 'json' },
-		});
-
-		return result.default;
+	async getPackageJson(pkgPath: string): Promise<any> {
+		const text = await readFile(pkgPath, 'utf8');
+		return JSON.parse(text);
 	}
 }

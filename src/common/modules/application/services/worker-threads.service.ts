@@ -6,10 +6,11 @@ import {
 import { Worker } from 'worker_threads';
 import path from 'path';
 import { applicationConfig } from '../../../configs';
+import type { URL } from 'node:url';
 
 @Injectable()
 export class WorkerThreadsService {
-	runWorker(mainPath: string, options: any): Promise<Worker> {
+	runWorker(mainPath: string | URL, options: any): Promise<Worker> {
 		const logger = new Logger(
 			`[${options.appEntity.id}] ${options.appEntity.name}`,
 		);

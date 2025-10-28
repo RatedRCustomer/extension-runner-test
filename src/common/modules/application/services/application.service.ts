@@ -6,6 +6,7 @@ import { RepositoryService } from '../../git';
 import path from 'path';
 import { isInt } from 'class-validator';
 import { DeepPartial, UpdateResult } from 'typeorm';
+import { pathToFileURL } from 'node:url';
 
 const BASE_REPOS_URL = path.resolve(process.cwd(), 'dist/applications');
 const WORKER_THREADS_RUNNING_FILE = path.resolve(
@@ -56,17 +57,17 @@ export class ApplicationService implements OnModuleInit {
 	async runApplication(appEntity: AppEntity): Promise<Application> {
 		const appLocalPath = path.join(BASE_REPOS_URL, appEntity.name);
 
-		const cloneOrUpdateTime =
-			await this.repositoryService.cloneOrUpdateRepo(
-				appEntity.repositoryUrl,
-				appLocalPath,
-				appEntity.branch,
-			);
+		await this.repositoryService.cloneOrUpdateRepo(
+			appEntity.repositoryUrl,
+			appLocalPath,
+			appEntity.branch,
+		);
+		const workerMainUrl = pathToFileURL(WORKER_THREADS_RUNNING_FILE);
 
 		const worker = await this.workerThreadsService.runWorker(
-			WORKER_THREADS_RUNNING_FILE,
+			workerMainUrl,
 			{
-				env: { cwd: appLocalPath },
+				env: { cwd: path.resolve(appLocalPath) },
 				appEntity,
 			},
 		);
