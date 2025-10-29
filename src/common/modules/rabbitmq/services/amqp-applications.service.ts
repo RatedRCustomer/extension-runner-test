@@ -14,6 +14,7 @@ import {
 	UpdateOptions,
 	UploadUrlOptions,
 	UploadUrlResult,
+	CopyInstanceDataType,
 } from '@suppa/sdk';
 import { DeepPartial } from 'typeorm';
 import { CacheService } from '../../cache';
@@ -33,6 +34,7 @@ enum QueryRoutingKey {
 	CreateAccount = 'create-account',
 	AddExistAccount = 'add-exist-account',
 	IsAccountExists = 'is-account-exists',
+	DataCopyInstance = 'data.copy-instance',
 }
 
 @Injectable()
@@ -194,6 +196,20 @@ export class AmqpApplicationsService {
 			routingKey: QueryRoutingKey.AddExistAccount,
 			timeout: MESSAGE_TIMEOUT,
 			payload: { username },
+			headers: this.queryOptionsToHeaders(queryOptions),
+		});
+	}
+
+	async copyInstance<Entity extends BaseEntity = any>(
+		instanceId: number,
+		body: CopyInstanceDataType,
+		queryOptions: QueryOptions,
+	): Promise<Entity> {
+		return this.amqpRequest<Entity>({
+			exchange: ExchangeEnum.EntityBuilder,
+			routingKey: QueryRoutingKey.DataCopyInstance,
+			timeout: MESSAGE_TIMEOUT,
+			payload: { instanceId, body },
 			headers: this.queryOptionsToHeaders(queryOptions),
 		});
 	}
