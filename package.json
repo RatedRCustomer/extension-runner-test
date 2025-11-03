@@ -15,6 +15,7 @@
 	},
 	"dependencies": {
 		"@anatine/esbuild-decorators": "^0.2.19",
+		"@fastify/http-proxy": "^11.3.0",
 		"@golevelup/nestjs-rabbitmq": "^5.6.1",
 		"@google-cloud/storage": "^7.14.0",
 		"@grpc/grpc-js": "^1.12.2",
@@ -25,6 +26,7 @@
 		"@nestjs/core": "^10.4.12",
 		"@nestjs/microservices": "^10.4.12",
 		"@nestjs/platform-fastify": "^10.4.15",
+		"@nestjs/swagger": "^11.2.0",
 		"@nestjs/terminus": "^10.2.3",
 		"@nestjs/typeorm": "^10.0.2",
 		"@suppa/sdk": "1.24.0",

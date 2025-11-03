@@ -1,4 +1,3 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { esbuildDecorators } from '@anatine/esbuild-decorators';
 import { exec } from 'child_process';
 import { promisify } from 'util';
@@ -9,9 +8,8 @@ import path from 'path';
 const execAsync = promisify(exec);
 const TSCONFIG_PATH = path.join(process.cwd(), 'tsconfig.json');
 
-@Injectable()
-export class BuilderService {
-	async build(localDir: string): Promise<{
+export abstract class AppBuilderUtil {
+	static async build(localDir: string): Promise<{
 		path: string;
 		downloadDependenciesTime: number;
 		buildTime: number;
@@ -53,7 +51,7 @@ export class BuilderService {
 				}),
 			],
 			metafile: true,
-			minify: true,
+			// minify: true,
 			tsconfig: TSCONFIG_PATH,
 		});
 
@@ -70,7 +68,10 @@ export class BuilderService {
 		};
 	}
 
-	async downloadPackages(cwd: string, packages: string[]): Promise<string> {
+	static async downloadPackages(
+		cwd: string,
+		packages: string[],
+	): Promise<string> {
 		try {
 			const installResult = await execAsync(
 				`pnpm add ${packages.join(' ')}`,
@@ -87,7 +88,7 @@ export class BuilderService {
 		}
 	}
 
-	async getPackageJson(path: string): Promise<any> {
+	static async getPackageJson(path: string): Promise<any> {
 		const result = await import(path, {
 			with: { type: 'json' },
 			assert: { type: 'json' },

@@ -12,12 +12,13 @@ import {
 import fs from 'fs';
 import { NotFoundException } from '@nestjs/common';
 import { HTTP_METHODS } from './initial-sandbox';
-import { DiscoveryService, NestFactory } from '@nestjs/core';
+import { DiscoveryModule, DiscoveryService, NestFactory } from '@nestjs/core';
 import {
 	METHOD_METADATA,
 	PATH_METADATA,
 	ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 export class VirtualMachine {
 	private sandbox: Sandbox;
@@ -26,9 +27,14 @@ export class VirtualMachine {
 
 	static async create(
 		localUrl: string,
-		env?: Record<string, string>,
+		env?: Record<string, unknown>,
 	): Promise<VirtualMachine> {
 		const instance = new this();
+
+		const RuntimeModule = {
+			module: class RuntimeModule {},
+			imports: [DiscoveryModule],
+		};
 
 		const sandbox = {
 			require: this.safeRequire,
@@ -46,6 +52,9 @@ export class VirtualMachine {
 			HOOK_METADATA_KEY,
 			Reflect,
 			DiscoveryService,
+			RuntimeModule,
+			SwaggerModule,
+			DocumentBuilder,
 			PATH_METADATA,
 			METHOD_METADATA,
 			HTTP_METHODS,
@@ -282,7 +291,7 @@ export class VirtualMachine {
 	}
 
 	private static get initialVMCode(): string {
-		return `			
+		return `
 			const getExtensions = (nestProviders) => {				
 				const extensions = []
 	
@@ -400,21 +409,36 @@ export class VirtualMachine {
 			}
 			
 			const bootstrap = async () => {
-				const appModule = module.exports?.['AppModule'] || exports['AppModule'];
+				const AppModule = module.exports?.['AppModule'] || exports['AppModule'];
 				
-				if (!appModule) 
+				if (!AppModule) 
 					throw new Error('AppModule is not exported. Please check your code and try again.');
 				
-				const app = await NestFactory.createApplicationContext(appModule);
-				await app.init()
+				RuntimeModule.imports.push(AppModule)
+				
+				const app = await NestFactory.create(RuntimeModule);
 				
 				const discoveryService = app.get(DiscoveryService);
 				const providers = discoveryService.getProviders();
 				const nestControllers = discoveryService.getControllers();
 				
-				controllers = getControllers(nestControllers)
-				extensions = getExtensions(providers)
-				jobs = getJobs(providers)
+				controllers = getControllers(nestControllers);
+				extensions = getExtensions(providers);
+				jobs = getJobs(providers);
+				
+				app.setGlobalPrefix('api');
+				
+				const config = new DocumentBuilder()
+    				.setVersion('1.0.0')
+    				.addServer('/api')
+    				.build();
+				const doc = SwaggerModule.createDocument(app, config);
+				console.dir({doc}, { depth: null });
+				await app.listen({ host: '127.0.0.1', port: 0 });
+				
+				const server = app.getHttpServer();
+				const address = server.address();
+				console.log('App is listening on port', address.port);
 			}
 			
 			bootstrap()

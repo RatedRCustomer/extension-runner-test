@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
-import { BuilderService } from './builder.service';
 import { workerData } from 'worker_threads';
 import { AppEntity } from '../../database';
 import { VirtualMachine } from '../vm';
@@ -10,13 +9,13 @@ import {
 	QueryOptions,
 } from '@suppa/sdk';
 import { AmqpApplicationsService } from '../../rabbitmq';
+import { AppBuilderUtil } from '../../../utils';
 
 @Injectable()
 export class VirtualMachineService implements OnModuleInit {
 	private virtualMachine: VirtualMachine;
 
 	constructor(
-		private readonly builderService: BuilderService,
 		private readonly amqpApplicationsService: AmqpApplicationsService,
 	) {}
 
@@ -24,7 +23,7 @@ export class VirtualMachineService implements OnModuleInit {
 		const { env: systemEnv, appEntity } = workerData;
 		const currentDir = systemEnv.cwd as string;
 
-		const bundle = await this.builderService.build(currentDir);
+		const bundle = await AppBuilderUtil.build(currentDir);
 		const env = this.getAppEnvs(appEntity);
 
 		this.virtualMachine = await this.createVirtualMachine(bundle.path, env);

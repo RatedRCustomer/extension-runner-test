@@ -73,7 +73,7 @@ export class WorkerThreadsService {
 	}
 
 	private logStdErr(logger: Logger, chunk: Buffer): void {
-		const raw = chunk.toString();
+		const raw = chunk?.toString() || `${chunk}`;
 
 		try {
 			const logPayload = JSON.parse(raw);

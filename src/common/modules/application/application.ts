@@ -12,6 +12,7 @@ export class Application {
 	readonly worker: Worker;
 	readonly workerThreadId: number;
 	readonly appEntity: AppEntity;
+	readonly routes: any[];
 
 	private rpsCallbacks: Map<
 		string,
@@ -21,11 +22,12 @@ export class Application {
 		}
 	>;
 
-	constructor(worker: Worker, appEntity: AppEntity) {
+	constructor(worker: Worker, appEntity: AppEntity, routes: any[] = []) {
 		this.rpsCallbacks = new Map();
 		this.appEntity = appEntity;
 		this.worker = worker;
 		this.workerThreadId = worker.threadId;
+		this.routes = routes;
 
 		this.subscribeOnExit();
 		this.subscribeMessage();
