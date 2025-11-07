@@ -8,16 +8,18 @@ import {
 	JOB_HOOK_METADATA_KEY,
 	JOB_METADATA_KEY,
 	MethodTypeEnum,
+	QueryManagerModule,
 } from '@suppa/sdk';
 import fs from 'fs';
 import { NotFoundException } from '@nestjs/common';
 import { HTTP_METHODS } from './initial-sandbox';
-import { DiscoveryService, NestFactory } from '@nestjs/core';
+import { DiscoveryModule, DiscoveryService, NestFactory } from '@nestjs/core';
 import {
 	METHOD_METADATA,
 	PATH_METADATA,
 	ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
+import { AmqpApplicationsService } from '../../rabbitmq';
 
 export class VirtualMachine {
 	private sandbox: Sandbox;
@@ -26,6 +28,8 @@ export class VirtualMachine {
 
 	static async create(
 		localUrl: string,
+		applicationsService: AmqpApplicationsService,
+		schema: string,
 		env?: Record<string, string>,
 	): Promise<VirtualMachine> {
 		const instance = new this();
@@ -46,6 +50,13 @@ export class VirtualMachine {
 			HOOK_METADATA_KEY,
 			Reflect,
 			DiscoveryService,
+			DiscoveryModule,
+			QueryManagerModule: QueryManagerModule.forRoot(
+				applicationsService,
+				{
+					tokenPayload: { tenant: { schema } },
+				},
+			),
 			PATH_METADATA,
 			METHOD_METADATA,
 			HTTP_METHODS,
@@ -400,12 +411,20 @@ export class VirtualMachine {
 			}
 			
 			const bootstrap = async () => {
-				const appModule = module.exports?.['AppModule'] || exports['AppModule'];
+				const AppModule = module.exports?.['AppModule'] || exports['AppModule'];
 				
-				if (!appModule) 
+				if (!AppModule) 
 					throw new Error('AppModule is not exported. Please check your code and try again.');
 				
-				const app = await NestFactory.createApplicationContext(appModule);
+				const RootModule = {
+					module: (class {}),
+					imports: [AppModule, DiscoveryModule, QueryManagerModule],
+				}
+				
+				const app = await NestFactory.createApplicationContext(RootModule);
+				
+				app.enableShutdownHooks();
+				
 				await app.init()
 				
 				const discoveryService = app.get(DiscoveryService);
