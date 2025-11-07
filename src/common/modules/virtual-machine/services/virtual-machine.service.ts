@@ -27,7 +27,12 @@ export class VirtualMachineService implements OnModuleInit {
 		const bundle = await this.builderService.build(currentDir);
 		const env = this.getAppEnvs(appEntity);
 
-		this.virtualMachine = await this.createVirtualMachine(bundle.path, env);
+		this.virtualMachine = await this.createVirtualMachine(
+			bundle.path,
+			this.amqpApplicationsService,
+			appEntity.schema,
+			env,
+		);
 	}
 
 	async callJob(
@@ -117,9 +122,16 @@ export class VirtualMachineService implements OnModuleInit {
 
 	private async createVirtualMachine(
 		indexPath: string,
+		applicationsService: AmqpApplicationsService,
+		schema: string,
 		env?: Record<string, any>,
 	): Promise<VirtualMachine> {
-		return VirtualMachine.create(indexPath, env);
+		return VirtualMachine.create(
+			indexPath,
+			applicationsService,
+			schema,
+			env,
+		);
 	}
 
 	private getAppEnvs(appEntity: AppEntity): Record<string, unknown> {
