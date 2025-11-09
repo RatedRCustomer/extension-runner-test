@@ -125,9 +125,9 @@ export class ApplicationService implements OnModuleInit {
 
 		if (isInt(index) && index >= 0) {
 			const application = tenantApps[index];
-			await application.stop();
-
 			tenantApps?.splice(index, 1);
+
+			setTimeout(() => application.stop(), 5000);
 		}
 	}
 
