@@ -1,7 +1,7 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { AmqpConnection, RequestOptions } from '@golevelup/nestjs-rabbitmq';
+import { Injectable } from '@nestjs/common';
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { ExchangeEnum } from '../../../configs';
-import { UserAppPermissions } from '../types';
+import { RoutingKey, UserAppPermissions } from '../types';
 import {
 	AccountOptions,
 	BaseEntity,
@@ -19,23 +19,9 @@ import {
 import { DeepPartial } from 'typeorm';
 import { CacheService } from '../../cache';
 import { isNumber } from 'class-validator';
+import { amqpRequest } from '../helpers';
 
 const MESSAGE_TIMEOUT = 10_000;
-
-enum QueryRoutingKey {
-	Select = 'data.select',
-	Update = 'data.update',
-	Insert = 'data.insert',
-	Remove = 'data.remove',
-	Restore = 'data.restore',
-	GetDownloadLink = 'get-download-link',
-	GetUploadLinks = 'get-upload-links',
-	Permissions = 'permissions',
-	CreateAccount = 'create-account',
-	AddExistAccount = 'add-exist-account',
-	IsAccountExists = 'is-account-exists',
-	DataCopyInstance = 'data.copy-instance',
-}
 
 @Injectable()
 export class AmqpApplicationsService {
@@ -47,9 +33,9 @@ export class AmqpApplicationsService {
 	async getUserAppPermissions(
 		tokenPayload: TokenPayload,
 	): Promise<UserAppPermissions> {
-		return this.amqpRequest<UserAppPermissions>({
+		return amqpRequest<UserAppPermissions>(this.amqpConnection, {
 			exchange: ExchangeEnum.Applications,
-			routingKey: QueryRoutingKey.Permissions,
+			routingKey: RoutingKey.Permissions,
 			timeout: MESSAGE_TIMEOUT,
 			payload: tokenPayload,
 		});
@@ -74,9 +60,9 @@ export class AmqpApplicationsService {
 
 		if (cachedResult) return cachedResult;
 
-		const result = await this.amqpRequest<Entity[]>({
+		const result = await amqpRequest<Entity[]>(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.Select,
+			routingKey: RoutingKey.Select,
 			timeout: MESSAGE_TIMEOUT,
 			payload: selectOptions,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -93,9 +79,9 @@ export class AmqpApplicationsService {
 		updateOptions: UpdateOptions<Entity>,
 		queryOptions: QueryOptions,
 	): Promise<Entity[]> {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.Update,
+			routingKey: RoutingKey.Update,
 			timeout: MESSAGE_TIMEOUT,
 			payload: updateOptions,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -106,9 +92,9 @@ export class AmqpApplicationsService {
 		entities: DeepPartial<Entity>,
 		queryOptions: QueryOptions,
 	): Promise<(DeepPartial<Entity> & { id: number; createdAt: string })[]> {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.Insert,
+			routingKey: RoutingKey.Insert,
 			timeout: MESSAGE_TIMEOUT,
 			payload: { fields: entities },
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -119,9 +105,9 @@ export class AmqpApplicationsService {
 		conditions: Conditions<Entity>,
 		queryOptions: QueryOptions,
 	): Promise<Pick<DeepPartial<Entity>, 'id' | 'updatedAt' | 'deletedAt'>[]> {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.Remove,
+			routingKey: RoutingKey.Remove,
 			timeout: MESSAGE_TIMEOUT,
 			payload: conditions,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -132,9 +118,9 @@ export class AmqpApplicationsService {
 		conditions: Conditions<Entity>,
 		queryOptions: QueryOptions,
 	): Promise<Pick<DeepPartial<Entity>, 'id' | 'updatedAt'>[]> {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.Restore,
+			routingKey: RoutingKey.Restore,
 			timeout: MESSAGE_TIMEOUT,
 			payload: conditions,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -145,9 +131,9 @@ export class AmqpApplicationsService {
 		uploadUrls: UploadUrlOptions[],
 		queryOptions: QueryOptions,
 	): Promise<UploadUrlResult[]> {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.GetUploadLinks,
+			routingKey: RoutingKey.GetUploadLinks,
 			timeout: MESSAGE_TIMEOUT,
 			payload: uploadUrls,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -158,9 +144,9 @@ export class AmqpApplicationsService {
 		downloadUrls: DownloadUrlOptions[],
 		queryOptions: QueryOptions,
 	): Promise<DownloadUrlResult[]> {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.GetDownloadLink,
+			routingKey: RoutingKey.GetDownloadLink,
 			timeout: MESSAGE_TIMEOUT,
 			payload: downloadUrls,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -171,9 +157,9 @@ export class AmqpApplicationsService {
 		accountOptions: AccountOptions,
 		queryOptions: QueryOptions,
 	) {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.AuthService,
-			routingKey: QueryRoutingKey.CreateAccount,
+			routingKey: RoutingKey.CreateAccount,
 			timeout: MESSAGE_TIMEOUT,
 			payload: accountOptions,
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -181,9 +167,9 @@ export class AmqpApplicationsService {
 	}
 
 	async isAccountExists(username: string, queryOptions: QueryOptions) {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.AuthService,
-			routingKey: QueryRoutingKey.IsAccountExists,
+			routingKey: RoutingKey.IsAccountExists,
 			timeout: MESSAGE_TIMEOUT,
 			payload: { username },
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -191,9 +177,9 @@ export class AmqpApplicationsService {
 	}
 
 	async addExistAccount(username: string, queryOptions: QueryOptions) {
-		return this.amqpRequest({
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.AuthService,
-			routingKey: QueryRoutingKey.AddExistAccount,
+			routingKey: RoutingKey.AddExistAccount,
 			timeout: MESSAGE_TIMEOUT,
 			payload: { username },
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -205,9 +191,9 @@ export class AmqpApplicationsService {
 		body: CopyInstanceDataType,
 		queryOptions: QueryOptions,
 	): Promise<Entity> {
-		return this.amqpRequest<Entity>({
+		return amqpRequest<Entity>(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: QueryRoutingKey.DataCopyInstance,
+			routingKey: RoutingKey.DataCopyInstance,
 			timeout: MESSAGE_TIMEOUT,
 			payload: { instanceId, body },
 			headers: this.queryOptionsToHeaders(queryOptions),
@@ -225,21 +211,5 @@ export class AmqpApplicationsService {
 			'trace-id': traceId,
 			sudo,
 		};
-	}
-
-	private async amqpRequest<T>(requestOptions: RequestOptions): Promise<T> {
-		const response: { error?: any; result: T } =
-			await this.amqpConnection.request({
-				timeout: 30000,
-				...requestOptions,
-			});
-
-		if (response.error)
-			throw new HttpException(
-				response.error,
-				response.error.statusCode || HttpStatus.INTERNAL_SERVER_ERROR,
-			);
-
-		return response.result;
 	}
 }

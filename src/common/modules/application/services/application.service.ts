@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { WorkerThreadsService } from './worker-threads.service';
 import { AppEntity, AppService } from '../../database';
+import { RmqAppService as AppService2 } from '../../rabbitmq';
 import { Application } from '../application';
 import { RepositoryService } from '../../git';
 import path from 'path';
@@ -21,30 +22,31 @@ export class ApplicationService implements OnModuleInit {
 		private readonly workerThreadsService: WorkerThreadsService,
 		private readonly repositoryService: RepositoryService,
 		private readonly appService: AppService,
+		private readonly appService2: AppService2,
 	) {}
 
 	async onModuleInit() {
-		console.group('App starting:');
-		const appBatch = this.appService.getAppsGen(10);
+		const apps = await this.appService2.getApplications();
+		const label = `Apps started ${apps.length} apps`;
 
-		for await (const apps of appBatch) {
-			console.time(`Batch ${apps.length} apps`);
+		console.group(
+			`Apps starting (${apps.map(({ name }: any) => name).join(', ') || 'none'}):`,
+		);
+		console.time(label);
 
-			await Promise.allSettled(
-				apps.map(async (appEntity) => {
-					try {
-						const application =
-							await this.runApplication(appEntity);
+		await Promise.allSettled(
+			apps.map(async (appEntity: any) => {
+				try {
+					const application = await this.runApplication(appEntity);
 
-						this.registerApplication(application);
-					} catch (e) {
-						throw e;
-					}
-				}),
-			);
+					this.registerApplication(application);
+				} catch (e) {
+					throw e;
+				}
+			}),
+		);
 
-			console.timeEnd(`Batch ${apps.length} apps`);
-		}
+		console.timeEnd(label);
 
 		console.groupEnd();
 	}

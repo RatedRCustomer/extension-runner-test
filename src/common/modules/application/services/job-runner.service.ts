@@ -2,10 +2,8 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { JobEntity, JobService } from '../../database';
 import { JobExtended } from '../types/jobs.type';
 import { REDIS_KEY } from '../../database/types';
-import { AmqpJobsService } from '../../rabbitmq';
 import { ApplicationService } from './application.service';
 import { CacheService, RedisLockService } from '../../cache';
-import { DeepPartial } from 'typeorm';
 import schedule from 'node-schedule';
 
 @Injectable()
@@ -15,7 +13,6 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		private readonly cacheService: CacheService,
 		private readonly jobService: JobService,
 		private readonly lock: RedisLockService,
-		private readonly jobPublisherService: AmqpJobsService,
 	) {}
 
 	async onApplicationBootstrap(): Promise<void> {
@@ -45,37 +42,6 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const job = await this.jobService.getJobByIdOrError(jobId);
 
 		return this.runJob(job);
-	}
-
-	async createJob(entity: DeepPartial<JobEntity>): Promise<JobEntity> {
-		const job = await this.jobService.createJob(entity);
-
-		if (job.enabled) {
-			// schedule job on all Extension Runner instances
-			await this.jobPublisherService.scheduleJob(job);
-		}
-
-		return job;
-	}
-
-	async updateJob(entity: Partial<JobEntity>): Promise<JobEntity> {
-		const result = await this.jobService.updateJob(entity);
-		if (!result.updatedAt) return result;
-
-		const updatedJob = await this.jobService.getJobByIdOrError(result.id);
-		console.log('updatedJob:', updatedJob);
-
-		// update job on all Extension Runner instances
-		await this.jobPublisherService.updateJob(updatedJob);
-
-		return result;
-	}
-
-	async removeJobById(jobId: number): Promise<void> {
-		await this.jobService.removeJobById(jobId);
-
-		// cancel job on all Extension Runner instances
-		await this.jobPublisherService.cancelJob(jobId);
 	}
 
 	updateScheduledJob(job: JobEntity) {

@@ -6,4 +6,4 @@ import { ApplicationModule } from '../../common';
 	imports: [ApplicationModule],
 	controllers: [JobController, HookController],
 })
-export class ApplicationRabbitModule {}
+export class RabbitmqApiModule {}

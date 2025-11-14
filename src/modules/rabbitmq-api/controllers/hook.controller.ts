@@ -15,7 +15,7 @@ import { MessagePropertyHeaders } from 'amqplib';
 import { QueryOptions } from '@suppa/sdk';
 
 const queueOptions: QueueOptions = {
-	messageTtl: 10_000,
+	messageTtl: 20_000,
 	durable: true,
 };
 

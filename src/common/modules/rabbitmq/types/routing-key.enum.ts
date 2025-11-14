@@ -1,0 +1,15 @@
+export enum RoutingKey {
+	Select = 'data.select',
+	Update = 'data.update',
+	Insert = 'data.insert',
+	Remove = 'data.remove',
+	Restore = 'data.restore',
+	GetDownloadLink = 'get-download-link',
+	GetUploadLinks = 'get-upload-links',
+	Permissions = 'permissions',
+	CreateAccount = 'create-account',
+	AddExistAccount = 'add-exist-account',
+	IsAccountExists = 'is-account-exists',
+	DataCopyInstance = 'data.copy-instance',
+	GetApplications = 'application.get',
+}

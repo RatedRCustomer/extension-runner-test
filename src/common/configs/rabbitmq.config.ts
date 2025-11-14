@@ -18,8 +18,8 @@ export const rabbitConfig = {
 };
 
 export enum RabbitQueuesEnum {
-	BeforeQuery = 'extension-runner.before-query',
-	AfterQuery = 'extension-runner.after-query',
+	BeforeQuery = 'application.before-query',
+	AfterQuery = 'application.after-query',
 }
 
 export enum ExchangeEnum {

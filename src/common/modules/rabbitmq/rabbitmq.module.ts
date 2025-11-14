@@ -1,11 +1,10 @@
 import { Logger, Module } from '@nestjs/common';
 import { ExchangeEnum, ExchangeTypeEnum, rabbitConfig } from '../../configs';
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
-import { AmqpApplicationsService, AmqpJobsService } from './services';
+import { AmqpApplicationsService, RmqAppService } from './services';
 import { CacheModule } from '../cache';
 
 @Module({
-	providers: [AmqpJobsService, AmqpApplicationsService],
 	imports: [
 		CacheModule,
 		RabbitMQModule.forRoot(RabbitMQModule, {
@@ -43,6 +42,7 @@ import { CacheModule } from '../cache';
 			],
 		}),
 	],
-	exports: [AmqpJobsService, RabbitMQModule, AmqpApplicationsService],
+	providers: [AmqpApplicationsService, RmqAppService],
+	exports: [RabbitMQModule, AmqpApplicationsService, RmqAppService],
 })
 export class RabbitMqModule {}
