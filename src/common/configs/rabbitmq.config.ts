@@ -17,14 +17,7 @@ export const rabbitConfig = {
 	prefetchCount: Number(env.RABBIT_PREFETCH_COUNT) || 0,
 };
 
-export enum RabbitQueuesEnum {
-	BeforeQuery = 'application.before-query',
-	AfterQuery = 'application.after-query',
-}
-
 export enum ExchangeEnum {
-	JobScheduler = 'extension-runner.job-scheduler',
-	QueryHooks = 'query-hooks',
 	Applications = 'applications',
 	EntityBuilder = 'entity-builder',
 	AuthService = 'auth-service',

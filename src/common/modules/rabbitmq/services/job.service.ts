@@ -1,19 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { RoutingKey, UserAppPermissions } from '../types';
+import { JobWithSchema, RoutingKey } from '../types';
 import { ExchangeEnum } from '../../../configs';
 import { amqpRequest } from '../helpers';
 
 const MESSAGE_TIMEOUT = 10_000;
 
 @Injectable()
-export class RmqAppService {
+export class JobService {
 	constructor(private readonly amqpConnection: AmqpConnection) {}
 
-	async getApplications(): Promise<any> {
-		return amqpRequest<UserAppPermissions>(this.amqpConnection, {
+	async getJobs(): Promise<JobWithSchema[]> {
+		return amqpRequest(this.amqpConnection, {
 			exchange: ExchangeEnum.EntityBuilder,
-			routingKey: RoutingKey.GetApplications,
+			routingKey: RoutingKey.GetJobs,
 			timeout: MESSAGE_TIMEOUT,
 		});
 	}

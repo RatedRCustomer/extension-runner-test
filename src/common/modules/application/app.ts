@@ -1,17 +1,23 @@
 import { Worker } from 'worker_threads';
-import { AppEntity } from '../database';
 import {
 	HttpException,
 	InternalServerErrorException,
 	Logger,
 } from '@nestjs/common';
-import { HookTypeEnum, MethodTypeEnum, QueryOptions } from '@suppa/sdk';
+import {
+	HookTypeEnum,
+	MethodTypeEnum,
+	QueryOptions,
+	Application,
+} from '@suppa/sdk';
 import crypto from 'crypto';
 
-export class Application {
+type ApplicationWithSchema = Application & { schema: string };
+
+export class App {
 	readonly worker: Worker;
 	readonly workerThreadId: number;
-	readonly appEntity: AppEntity;
+	readonly appEntity: ApplicationWithSchema;
 
 	private rpsCallbacks: Map<
 		string,
@@ -21,9 +27,9 @@ export class Application {
 		}
 	>;
 
-	constructor(worker: Worker, appEntity: AppEntity) {
+	constructor(worker: Worker, application: ApplicationWithSchema) {
 		this.rpsCallbacks = new Map();
-		this.appEntity = appEntity;
+		this.appEntity = application;
 		this.worker = worker;
 		this.workerThreadId = worker.threadId;
 

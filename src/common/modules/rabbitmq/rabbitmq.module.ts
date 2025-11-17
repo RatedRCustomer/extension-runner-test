@@ -1,7 +1,7 @@
 import { Logger, Module } from '@nestjs/common';
 import { ExchangeEnum, ExchangeTypeEnum, rabbitConfig } from '../../configs';
 import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
-import { AmqpApplicationsService, RmqAppService } from './services';
+import { AmqpApplicationsService, AppService, JobService } from './services';
 import { CacheModule } from '../cache';
 
 @Module({
@@ -15,34 +15,13 @@ import { CacheModule } from '../cache';
 			logger: new Logger(RabbitMQModule.name),
 			exchanges: [
 				{
-					name: ExchangeEnum.JobScheduler,
-					type: ExchangeTypeEnum.Fanout,
-					createExchangeIfNotExists: true,
-				},
-				{
-					name: ExchangeEnum.QueryHooks,
-					type: ExchangeTypeEnum.Direct,
-					createExchangeIfNotExists: true,
-				},
-				{
-					name: ExchangeEnum.EntityBuilder,
-					type: ExchangeTypeEnum.Direct,
-					createExchangeIfNotExists: true,
-				},
-				{
 					name: ExchangeEnum.Applications,
-					type: ExchangeTypeEnum.Direct,
-					createExchangeIfNotExists: true,
-				},
-				{
-					name: ExchangeEnum.AuthService,
-					type: ExchangeTypeEnum.Direct,
-					createExchangeIfNotExists: true,
+					type: ExchangeTypeEnum.Topic,
 				},
 			],
 		}),
 	],
-	providers: [AmqpApplicationsService, RmqAppService],
-	exports: [RabbitMQModule, AmqpApplicationsService, RmqAppService],
+	providers: [AmqpApplicationsService, AppService, JobService],
+	exports: [RabbitMQModule, AmqpApplicationsService, AppService, JobService],
 })
 export class RabbitMqModule {}

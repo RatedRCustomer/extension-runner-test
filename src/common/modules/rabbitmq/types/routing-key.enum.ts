@@ -12,4 +12,5 @@ export enum RoutingKey {
 	IsAccountExists = 'is-account-exists',
 	DataCopyInstance = 'data.copy-instance',
 	GetApplications = 'application.get',
+	GetJobs = 'job.get',
 }

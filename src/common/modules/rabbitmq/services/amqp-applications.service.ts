@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { ExchangeEnum } from '../../../configs';
-import { RoutingKey, UserAppPermissions } from '../types';
+import { RoutingKey } from '../types';
 import {
 	AccountOptions,
 	BaseEntity,
@@ -10,7 +10,6 @@ import {
 	DownloadUrlResult,
 	QueryOptions,
 	SelectManyOptions,
-	TokenPayload,
 	UpdateOptions,
 	UploadUrlOptions,
 	UploadUrlResult,
@@ -29,17 +28,6 @@ export class AmqpApplicationsService {
 		private readonly amqpConnection: AmqpConnection,
 		private readonly cacheService: CacheService,
 	) {}
-
-	async getUserAppPermissions(
-		tokenPayload: TokenPayload,
-	): Promise<UserAppPermissions> {
-		return amqpRequest<UserAppPermissions>(this.amqpConnection, {
-			exchange: ExchangeEnum.Applications,
-			routingKey: RoutingKey.Permissions,
-			timeout: MESSAGE_TIMEOUT,
-			payload: tokenPayload,
-		});
-	}
 
 	async select<Entity extends BaseEntity = any>(
 		selectOptions: SelectManyOptions<Entity>,
