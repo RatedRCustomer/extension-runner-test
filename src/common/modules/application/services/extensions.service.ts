@@ -13,12 +13,11 @@ export class ExtensionsService {
 		options: QueryOptions,
 	): Promise<any> {
 		const { entityName, tokenPayload } = options;
-
+		const schema = tokenPayload.tenant.schema;
 		const methodName = beforeHookToFuncMap[hook];
 
-		const applications = this.applicationService.getApplicationsByTenantId(
-			tokenPayload.tenant.id,
-		);
+		const applications =
+			this.applicationService.getApplicationsBySchema(schema);
 
 		for (const app of applications) {
 			query = await app.callHook(methodName, entityName, query, options);
@@ -33,12 +32,11 @@ export class ExtensionsService {
 		options: QueryOptions,
 	): Promise<BaseEntity[]> {
 		const { entityName, tokenPayload } = options;
-
+		const schema = tokenPayload.tenant.schema;
 		const methodName = afterHookToFuncMap[hook];
 
-		const applications = this.applicationService.getApplicationsByTenantId(
-			tokenPayload.tenant.id,
-		);
+		const applications =
+			this.applicationService.getApplicationsBySchema(schema);
 
 		for (const app of applications) {
 			result = await app.callHook(

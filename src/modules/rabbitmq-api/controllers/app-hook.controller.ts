@@ -5,29 +5,26 @@ import {
 	RabbitPayload,
 	RabbitRPC,
 } from '@golevelup/nestjs-rabbitmq';
-import {
-	ExchangeEnum,
-	ExtensionsService,
-	RabbitQueuesEnum,
-} from '../../../common';
-import { RabbitMqExceptionFilter } from '../rabbitmq-exception.filter';
+import { ExchangeEnum, ExtensionsService } from '../../../common';
 import { MessagePropertyHeaders } from 'amqplib';
 import { QueryOptions } from '@suppa/sdk';
+import { ApplicationRoutingKey, QueuesEnum } from '../enums';
+import { RabbitMqExceptionFilter } from '../rabbitmq-exception.filter';
 
 const queueOptions: QueueOptions = {
-	messageTtl: 10_000,
+	messageTtl: 20_000,
 	durable: true,
 };
 
 @Controller()
-export class HookController {
+export class AppHookController {
 	constructor(private readonly extensionsService: ExtensionsService) {}
 
 	@RabbitRPC({
 		queueOptions,
-		exchange: ExchangeEnum.QueryHooks,
-		queue: RabbitQueuesEnum.BeforeQuery,
-		routingKey: 'before',
+		exchange: ExchangeEnum.Applications,
+		queue: QueuesEnum.HookBefore,
+		routingKey: ApplicationRoutingKey.HookBefore,
 	})
 	@UseFilters(new RabbitMqExceptionFilter())
 	async beforeHook(
@@ -49,9 +46,9 @@ export class HookController {
 
 	@RabbitRPC({
 		queueOptions,
-		exchange: ExchangeEnum.QueryHooks,
-		queue: RabbitQueuesEnum.AfterQuery,
-		routingKey: 'after',
+		exchange: ExchangeEnum.Applications,
+		queue: QueuesEnum.HookAfter,
+		routingKey: ApplicationRoutingKey.HookAfter,
 	})
 	@UseFilters(new RabbitMqExceptionFilter())
 	async afterHook(

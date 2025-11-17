@@ -1,11 +1,4 @@
-import {
-	All,
-	Controller,
-	Request,
-	UnauthorizedException,
-	Headers,
-	Param,
-} from '@nestjs/common';
+import { All, Controller, Request, Headers, Param } from '@nestjs/common';
 import { FastifyRequest } from 'fastify';
 import { MethodTypeEnum } from '@suppa/sdk';
 import { ControllersService } from '../../../common';

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import {
 	ApiApplicationModule,
-	ApplicationRabbitModule,
+	RabbitmqApiModule,
 	HealthModule,
 } from '../modules';
 import { ApplicationModule } from '../common';
@@ -11,7 +11,7 @@ import { TokenPayloadGuard } from './token-payload.guard';
 @Module({
 	imports: [
 		ApiApplicationModule,
-		ApplicationRabbitModule,
+		RabbitmqApiModule,
 		ApplicationModule,
 		HealthModule,
 	],
