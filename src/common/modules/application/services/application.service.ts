@@ -4,7 +4,6 @@ import { ApplicationWithSchema, AppService } from '../../rabbitmq';
 import { App } from '../app';
 import { RepositoryService } from '../../git';
 import path from 'path';
-import { isInt } from 'class-validator';
 
 const BASE_REPOS_URL = path.resolve(process.cwd(), 'dist/applications');
 const WORKER_THREADS_RUNNING_FILE = path.resolve(
@@ -23,20 +22,18 @@ export class ApplicationService implements OnModuleInit {
 	) {}
 
 	async onModuleInit() {
-		const apps = await this.appService.getApplications();
-		const label = `Apps started ${apps.length} apps`;
+		const applications = await this.appService.getApplications();
+		const label = `Apps started ${applications.length} apps`;
 
 		console.group(
-			`Apps starting (${apps.map(({ name }: any) => name).join(', ') || 'none'}):`,
+			`Apps starting (${applications.map(({ name }: any) => name).join(', ') || 'none'}):`,
 		);
 		console.time(label);
 
 		await Promise.allSettled(
-			apps.map(async (application) => {
+			applications.map(async (application) => {
 				try {
-					const app = await this.runApplication(application);
-
-					this.registerApplication(app);
+					await this.runApplication(application);
 				} catch (e) {
 					throw e;
 				}
@@ -49,8 +46,10 @@ export class ApplicationService implements OnModuleInit {
 	}
 
 	async runApplication(application: ApplicationWithSchema): Promise<App> {
-		const { branch, repositoryUrl, name } = application;
-		const appLocalPath = path.join(BASE_REPOS_URL, name);
+		const { branch, repositoryUrl, name, schema } = application;
+		const appLocalPath = path.join(BASE_REPOS_URL, `${schema}_${name}`);
+
+		console.log(`Run/reload ${schema}:"${name}" app`);
 
 		await this.repositoryService.cloneOrUpdateRepo(
 			repositoryUrl,
@@ -73,24 +72,14 @@ export class ApplicationService implements OnModuleInit {
 		return app;
 	}
 
-	async reloadApplication(application: ApplicationWithSchema): Promise<void> {
-		const { id, name, schema } = application;
-		console.time(`Reload "${name}" app`);
-
-		const app = await this.runApplication(application);
-		await this.replaceApplication(id, schema, app);
-
-		console.timeEnd(`Reload "${name}" app`);
-	}
-
-	async stopApplication(id: number, schema: string): Promise<void> {
+	stopApplication(id: number, schema: string): void {
 		const tenantApps = this.getApplicationsBySchema(schema);
 
 		const index = tenantApps.findIndex((app) => app.appEntity.id === id);
 
-		if (isInt(index) && index >= 0) {
+		if (index >= 0) {
 			const application = tenantApps[index];
-			tenantApps?.splice(index, 1);
+			tenantApps.splice(index, 1);
 
 			setTimeout(() => application.stop(), 5000);
 		}
@@ -100,10 +89,6 @@ export class ApplicationService implements OnModuleInit {
 		return this.applications.get(schema) || [];
 	}
 
-	getAllApplications(): App[] {
-		return [...this.applications.values()].flat();
-	}
-
 	getApplicationById(id: number, schema: string): App | undefined {
 		const tenantApps = this.getApplicationsBySchema(schema);
 
@@ -111,20 +96,16 @@ export class ApplicationService implements OnModuleInit {
 	}
 
 	private registerApplication(application: App): void {
-		const schema = application.appEntity.schema;
+		const {
+			appEntity: { id, schema },
+		} = application;
+
+		this.stopApplication(id, schema);
+
 		const tenantApps = this.getApplicationsBySchema(schema);
 
 		tenantApps.push(application);
 
 		this.applications.set(schema, tenantApps);
-	}
-
-	private async replaceApplication(
-		id: number,
-		schema: string,
-		app: App,
-	): Promise<void> {
-		await this.stopApplication(id, schema);
-		this.registerApplication(app);
 	}
 }
