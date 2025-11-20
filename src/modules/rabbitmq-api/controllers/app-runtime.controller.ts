@@ -32,14 +32,7 @@ export class AppRuntimeController {
 		@RabbitPayload()
 		message: ApplicationWithSchema,
 	) {
-		const { id, schema, name } = message;
-
-		Logger.warn(`Start application ${name}(${id}) on schema "${schema}"`);
-
-		const existApp = this.appRunnerService.getApplicationById(id, schema);
-
-		if (existApp) await this.appRunnerService.reloadApplication(message);
-		else await this.appRunnerService.runApplication(message);
+		await this.appRunnerService.runApplication(message);
 	}
 
 	@RabbitSubscribe({
