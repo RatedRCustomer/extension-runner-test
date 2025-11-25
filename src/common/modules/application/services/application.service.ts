@@ -1,4 +1,9 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import {
+	Injectable,
+	Logger,
+	NotFoundException,
+	OnModuleInit,
+} from '@nestjs/common';
 import { WorkerThreadsService } from './worker-threads.service';
 import { ApplicationWithSchema, AppService } from '../../rabbitmq';
 import { App } from '../app';
@@ -35,6 +40,10 @@ export class ApplicationService implements OnModuleInit {
 				try {
 					await this.runApplication(application);
 				} catch (e) {
+					Logger.error(
+						`Error at application "${application.name}": ${e.message}`,
+						e.stack,
+					);
 					throw e;
 				}
 			}),
@@ -93,6 +102,17 @@ export class ApplicationService implements OnModuleInit {
 		const tenantApps = this.getApplicationsBySchema(schema);
 
 		return tenantApps.find((app) => app.appEntity.id === id);
+	}
+
+	getApplicationByIdOrError(id: number, schema: string): App {
+		const application = this.getApplicationById(id, schema);
+
+		if (!application)
+			throw new NotFoundException(
+				`Application with id ${id} in schema "${schema}" not found`,
+			);
+
+		return application;
 	}
 
 	private registerApplication(application: App): void {
