@@ -24,6 +24,7 @@ process.on('uncaughtException', (err: Error) => {
 });
 
 const bootstrap = async (): Promise<void> => {
+	const { default: parseJson } = await import('parse-json');
 	const app = await NestFactory.create<NestFastifyApplication>(
 		AppModule,
 		new FastifyAdapter(),
@@ -49,7 +50,6 @@ const bootstrap = async (): Promise<void> => {
 			});
 
 			loggerStream.on('end', async () => {
-				const { default: parseJson } = await import('parse-json');
 				const rawBody = Buffer.concat(chunks).toString('utf8');
 
 				try {
