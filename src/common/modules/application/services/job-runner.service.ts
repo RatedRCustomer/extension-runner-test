@@ -51,10 +51,11 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const jobUniqName = this.getJobUniqName(id, owner.schema);
 
 		schedule.scheduleJob(jobUniqName, interval, async () => {
-			const application = this.applicationService.getApplicationById(
-				owner.id,
-				owner.schema,
-			)!;
+			const application =
+				this.applicationService.getApplicationByIdOrError(
+					owner.id,
+					owner.schema,
+				);
 
 			const date = new Date();
 			const duration = this.getLockTimeout(date.getTime(), jobUniqName);
@@ -91,10 +92,10 @@ export class JobRunnerService implements OnApplicationBootstrap {
 		const date = new Date();
 		const { owner, name, id } = job;
 
-		const application = this.applicationService.getApplicationById(
+		const application = this.applicationService.getApplicationByIdOrError(
 			owner.id,
 			owner.schema,
-		)!;
+		);
 
 		Logger.log(`Run job: "${id}"`, JobRunnerService.name);
 
