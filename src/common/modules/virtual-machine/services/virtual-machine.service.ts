@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { BuilderService } from './builder.service';
 import { workerData } from 'worker_threads';
-import { AppEntity } from '../../database';
 import { VirtualMachine } from '../vm';
 import {
 	HookTypeEnum,
@@ -9,7 +8,7 @@ import {
 	QueryManager,
 	QueryOptions,
 } from '@suppa/sdk';
-import { AmqpApplicationsService } from '../../rabbitmq';
+import { AmqpApplicationsService, ApplicationWithSchema } from '../../rabbitmq';
 
 @Injectable()
 export class VirtualMachineService implements OnModuleInit {
@@ -21,16 +20,16 @@ export class VirtualMachineService implements OnModuleInit {
 	) {}
 
 	async onModuleInit() {
-		const { env: systemEnv, appEntity } = workerData;
+		const { env: systemEnv, application } = workerData;
 		const currentDir = systemEnv.cwd as string;
 
 		const bundle = await this.builderService.build(currentDir);
-		const env = this.getAppEnvs(appEntity);
+		const env = this.getAppEnvs(application);
 
 		this.virtualMachine = await this.createVirtualMachine(
 			bundle.path,
 			this.amqpApplicationsService,
-			appEntity.schema,
+			application.schema,
 			env,
 		);
 	}
@@ -134,8 +133,10 @@ export class VirtualMachineService implements OnModuleInit {
 		);
 	}
 
-	private getAppEnvs(appEntity: AppEntity): Record<string, unknown> {
-		return (appEntity as AppEntity).envs?.reduce(
+	private getAppEnvs(
+		application: ApplicationWithSchema,
+	): Record<string, unknown> {
+		return application.envs?.reduce(
 			(obj: Record<string, unknown>, item) => {
 				obj[item.key] = item.value;
 

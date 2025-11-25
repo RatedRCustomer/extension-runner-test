@@ -10,9 +10,9 @@ import { applicationConfig } from '../../../configs';
 @Injectable()
 export class WorkerThreadsService {
 	runWorker(mainPath: string, options: any): Promise<Worker> {
-		const logger = new Logger(
-			`[${options.appEntity.id}] ${options.appEntity.name}`,
-		);
+		const { application, env } = options;
+
+		const logger = new Logger(`[${application.id}] ${application.name}`);
 
 		const { maxYoungGenerationSizeMb, maxOldGenerationSizeMb } =
 			applicationConfig;
@@ -25,7 +25,7 @@ export class WorkerThreadsService {
 				},
 				env: {
 					...process.env,
-					NODE_PATH: path.resolve(options.env.cwd, 'node_modules'),
+					NODE_PATH: path.resolve(env.cwd, 'node_modules'),
 				},
 				workerData: options,
 				stdout: true,

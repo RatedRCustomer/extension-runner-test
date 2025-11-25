@@ -6,13 +6,12 @@ import {
 	ExtensionsService,
 	JobRunnerService,
 } from './services';
-import { DatabaseModule } from '../database';
 import { RabbitMqModule } from '../rabbitmq';
 import { GitModule } from '../git';
 import { CacheModule } from '../cache';
 
 @Module({
-	imports: [DatabaseModule, GitModule, RabbitMqModule, CacheModule],
+	imports: [GitModule, RabbitMqModule, CacheModule],
 	providers: [
 		WorkerThreadsService,
 		ApplicationService,
