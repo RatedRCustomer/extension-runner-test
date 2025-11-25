@@ -58,13 +58,14 @@ const bootstrap = async (): Promise<void> => {
 				} catch (err) {
 					const error = err as Error;
 
-					nestLogger.error(error.message, {
+					nestLogger.error({
 						url: request.url,
 						method: request.method,
 						headers: request.headers,
 						rawBodyPreview: rawBody?.substring(0, 5000),
 						rawBodyLength: rawBody?.length,
 						stack: error.stack,
+						message: error.message,
 					});
 
 					done(
@@ -76,7 +77,7 @@ const bootstrap = async (): Promise<void> => {
 				}
 			});
 
-			// Направляємо вхідний потік одночасно в обидва нових.
+			// Pipe the incoming stream to both new streams.
 			payload.pipe(loggerStream);
 			payload.pipe(parserStream);
 		} else {
