@@ -26,6 +26,7 @@ variables:
   VAULT_ADDR: https://vault.suppa.me
   VAULT_ROLE: gitlab-suppa
   GIT_CLEAN_FLAGS: -ffdx --exclude=data/
+  GITLAB_TOKEN: ${GITLAB_TOKEN}
 
 #####################
 # Спільний before_script
@@ -81,7 +82,7 @@ deploy-to-dev:
         echo "❌ .env не містить обов’язкових змінних"; cat .env; exit 1; }
       echo "✅ .env згенеровано"
     # 3. Build → Run контейнера
-    - docker build --build-arg GITLAB_TOKEN=$CI_JOB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
+    - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
     - mkdir -p /opt/logs/$CONTAINER_NAME && chmod 777 /opt/logs/$CONTAINER_NAME
     - docker stop $CONTAINER_NAME || true && docker rm $CONTAINER_NAME || true
     - docker run -d --name $CONTAINER_NAME --network entity-builder_default -p 8090:8090 -p 8091:8091 --env-file .env -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
@@ -120,7 +121,7 @@ deploy-to-test:
         jq -r '.data.data | to_entries[] |
                "\(.key)=\(.value|tostring)"' > .env
     - grep -q DB_PASSWORD .env || { echo ".env incomplete"; exit 1; }
-    - docker build --build-arg GITLAB_TOKEN=$CI_JOB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
+    - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t $CONTAINER_NAME:$CI_COMMIT_SHA .
     - mkdir -p /opt/logs/$CONTAINER_NAME && chmod 777 /opt/logs/$CONTAINER_NAME
     - docker stop $CONTAINER_NAME || true && docker rm $CONTAINER_NAME || true
     - docker run -d --name $CONTAINER_NAME --network test-network -p 8090:8090 -p 8091:8091 --env-file .env -v /opt/logs/$CONTAINER_NAME:/app/logs -e CONTAINER_NAME=$CONTAINER_NAME --restart always $CONTAINER_NAME:$CI_COMMIT_SHA
@@ -145,7 +146,7 @@ GKEbuild_and_push_dual_registry:
     - cat /tmp/service-account-key.json | docker login -u _json_key --password-stdin https://europe-west1-docker.pkg.dev
   script:
     - export GCP_IMAGE_BASE="europe-west1-docker.pkg.dev/me-suppa-project/suppa-cluster/${CI_PROJECT_NAME}"
-    - docker build --build-arg GITLAB_TOKEN=$CI_JOB_TOKEN -t "${GCP_IMAGE_BASE}:${CI_COMMIT_TAG}" .
+    - docker build --build-arg GITLAB_TOKEN=$GITLAB_TOKEN -t "${GCP_IMAGE_BASE}:${CI_COMMIT_TAG}" .
     - docker tag "${GCP_IMAGE_BASE}:${CI_COMMIT_TAG}" "${GCP_IMAGE_BASE}:latest"
     - echo "Pushing image with tag ${CI_COMMIT_TAG}..."
     - docker push "${GCP_IMAGE_BASE}:${CI_COMMIT_TAG}"
