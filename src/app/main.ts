@@ -3,16 +3,15 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
 	appConfig,
-	HttpExceptionFilter,
-	LoggingInterceptor,
 	winstonConfig,
+	LoggingInterceptor,
+	HttpExceptionFilter,
 } from '../common';
 import { WinstonModule } from 'nest-winston';
 import {
 	FastifyAdapter,
 	NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import { PassThrough } from 'stream';
 
 /**
  * "import * as workerApp" need it for a building file
@@ -33,57 +32,49 @@ const bootstrap = async (): Promise<void> => {
 		},
 	);
 
-	const fastifyInstance = app.getHttpAdapter().getInstance();
+	await app.init();
 
+	const fastifyInstance = app.getHttpAdapter().getInstance();
 	const nestLogger = new Logger('HttpRawBody');
 
-	// Adding a 'preParsing' hook that will trigger before parsing the request body.
-	fastifyInstance.addHook('preParsing', (request, reply, payload, done) => {
-		if (request.headers['content-type']?.includes('application/json')) {
-			const chunks: Buffer[] = [];
+	fastifyInstance.removeContentTypeParser('application/json');
+	fastifyInstance.addContentTypeParser(
+		'application/json',
+		{ parseAs: 'string' }, // Fastify передасть body як рядок у body
+		(request, body, done) => {
+			const rawBody = body as string;
 
-			const loggerStream = new PassThrough();
-			const parserStream = new PassThrough();
+			try {
+				// Один-єдиний парсинг JSON
+				const parsed = parseJson(rawBody);
 
-			loggerStream.on('data', (chunk) => {
-				chunks.push(chunk);
-			});
+				// Якщо хочете мати доступ до rawBody далі в контролерах:
+				(request as any).rawBody = rawBody;
 
-			loggerStream.on('end', async () => {
-				const rawBody = Buffer.concat(chunks).toString('utf8');
+				done(null, parsed); // parsed піде в @Body()
+			} catch (err) {
+				const error = err as Error;
 
-				try {
-					parseJson(rawBody);
-					done(null, parserStream);
-				} catch (err) {
-					const error = err as Error;
+				// Лог тільки при НЕвалідному JSON
+				nestLogger.error({
+					url: request.url,
+					method: request.method,
+					headers: request.headers,
+					rawBodyPreview: rawBody.substring(0, 5000),
+					rawBodyLength: rawBody.length,
+					stack: error.stack,
+					message: error.message,
+				});
 
-					nestLogger.error({
-						url: request.url,
-						method: request.method,
-						headers: request.headers,
-						rawBodyPreview: rawBody?.substring(0, 5000),
-						rawBodyLength: rawBody?.length,
-						stack: error.stack,
-						message: error.message,
-					});
+				// Акуратне повідомлення для клієнта
+				const message =
+					error.message?.split('\n')?.[0] || 'Invalid JSON body';
 
-					done(
-						new BadRequestException(
-							error?.message?.split('\n')?.[0] ||
-								'Invalid JSON body',
-						),
-					);
-				}
-			});
-
-			// Pipe the incoming stream to both new streams.
-			payload.pipe(loggerStream);
-			payload.pipe(parserStream);
-		} else {
-			done(null, payload);
-		}
-	});
+				// Для Nest-оточення зручно кинути BadRequestException
+				done(new BadRequestException(message));
+			}
+		},
+	);
 
 	app.enableShutdownHooks();
 	app.useGlobalPipes(new ValidationPipe());
