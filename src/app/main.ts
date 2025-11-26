@@ -1,4 +1,4 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
@@ -23,11 +23,48 @@ process.on('uncaughtException', (err: Error) => {
 });
 
 const bootstrap = async (): Promise<void> => {
+	const { default: parseJson } = await import('parse-json');
 	const app = await NestFactory.create<NestFastifyApplication>(
 		AppModule,
 		new FastifyAdapter(),
 		{
 			logger: WinstonModule.createLogger(winstonConfig),
+		},
+	);
+
+	await app.init();
+
+	const fastifyInstance = app.getHttpAdapter().getInstance();
+	const nestLogger = new Logger('HttpRawBody');
+
+	fastifyInstance.removeContentTypeParser('application/json');
+	fastifyInstance.addContentTypeParser(
+		'application/json',
+		{ parseAs: 'string' },
+		(request, body, done) => {
+			const rawBody = body as string;
+
+			try {
+				const parsed = parseJson(rawBody);
+				done(null, parsed);
+			} catch (err) {
+				const error = err as Error;
+
+				nestLogger.error({
+					url: request.url,
+					method: request.method,
+					headers: request.headers,
+					rawBodyPreview: rawBody.substring(0, 5000),
+					rawBodyLength: rawBody.length,
+					stack: error.stack,
+					message: error.message,
+				});
+
+				const message =
+					error.message?.split('\n')?.[0] || 'Invalid JSON body';
+
+				done(new BadRequestException(message));
+			}
 		},
 	);
 

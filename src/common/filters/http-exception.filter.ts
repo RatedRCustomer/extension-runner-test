@@ -52,7 +52,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 			? exception.getResponse()
 			: {
 					statusCode: exception.code,
-					message: [exception.details],
+					message: exception.message,
 					timestamp: new Date().toISOString(),
 				};
 		const status = isHttpException
