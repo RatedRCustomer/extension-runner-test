@@ -40,22 +40,16 @@ const bootstrap = async (): Promise<void> => {
 	fastifyInstance.removeContentTypeParser('application/json');
 	fastifyInstance.addContentTypeParser(
 		'application/json',
-		{ parseAs: 'string' }, // Fastify передасть body як рядок у body
+		{ parseAs: 'string' },
 		(request, body, done) => {
 			const rawBody = body as string;
 
 			try {
-				// Один-єдиний парсинг JSON
 				const parsed = parseJson(rawBody);
-
-				// Якщо хочете мати доступ до rawBody далі в контролерах:
-				(request as any).rawBody = rawBody;
-
-				done(null, parsed); // parsed піде в @Body()
+				done(null, parsed);
 			} catch (err) {
 				const error = err as Error;
 
-				// Лог тільки при НЕвалідному JSON
 				nestLogger.error({
 					url: request.url,
 					method: request.method,
@@ -66,11 +60,9 @@ const bootstrap = async (): Promise<void> => {
 					message: error.message,
 				});
 
-				// Акуратне повідомлення для клієнта
 				const message =
 					error.message?.split('\n')?.[0] || 'Invalid JSON body';
 
-				// Для Nest-оточення зручно кинути BadRequestException
 				done(new BadRequestException(message));
 			}
 		},
