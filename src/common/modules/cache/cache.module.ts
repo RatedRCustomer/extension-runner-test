@@ -1,8 +1,14 @@
-import { Module } from '@nestjs/common';
-import { CacheService, RedisService, RedisLockService } from './services';
+import { Global, Module } from '@nestjs/common';
+import {
+	CacheService,
+	RedisService,
+	RedisLockService,
+	LeaderElectionService,
+} from './services';
 import { RedisModule } from '@nestjs-modules/ioredis';
 import { redisConfig } from '../../configs';
 
+@Global()
 @Module({
 	imports: [
 		RedisModule.forRoot({
@@ -10,7 +16,7 @@ import { redisConfig } from '../../configs';
 			options: redisConfig,
 		}),
 	],
-	providers: [CacheService, RedisService, RedisLockService],
-	exports: [CacheService, RedisLockService],
+	providers: [CacheService, RedisService, RedisLockService, LeaderElectionService],
+	exports: [CacheService, RedisLockService, LeaderElectionService],
 })
 export class CacheModule {}
